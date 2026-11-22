@@ -57,6 +57,7 @@
     "referenceCode": "Código de referencia",
     "ticketUnavailable": "Esta entrada ya no está disponible.",
     "backToEvents": "Volver a eventos",
+    "eventNotFound": "Evento no encontrado.",
     "orderNotFound": "No se pudo encontrar la orden.",
     "orderTokenMissing": "La orden se creó sin un token de autorización. Contacta con soporte.",
     "receiptUploadFailed": "No se pudo enviar el comprobante. Inténtalo de nuevo.",

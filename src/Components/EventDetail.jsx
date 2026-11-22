@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { getEvent } from "../lib/api";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { getEvent, preregisterEvent } from "../lib/api";
 import { useTranslation } from "../lib/useTranslation";
 
 
@@ -10,6 +10,7 @@ export default function EventDetail() {
     const { language, t } = useTranslation();
 
     const [event, setEvent] = useState(null);
+    const [loadError, setLoadError] = useState(false);
     const [selectedTicket, setSelectedTicket] = useState(null);
     const [preregistrationName, setPreregistrationName] = useState("");
     const [preregistrationEmail, setPreregistrationEmail] = useState("");
@@ -27,27 +28,12 @@ export default function EventDetail() {
         setIsSubmitting(true);
 
         try {
-            const response = await fetch(
-                `${import.meta.env.VITE_TICKETNI_API}/api/events/${encodeURIComponent(id)}/preregister`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        name: preregistrationName,
-                        email: preregistrationEmail,
-                        confirm_email: preregistrationConfirmEmail,
-                        instagram: instagram || null,
-                    }),
-                }
-            );
-
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => null);
-                const detail = Array.isArray(errorData?.detail)
-                    ? errorData.detail.map((item) => item.msg).join(", ")
-                    : errorData?.detail;
-                throw new Error(detail || t("eventDetail.registrationFailed"));
-            }
+            await preregisterEvent(id, {
+                name: preregistrationName,
+                email: preregistrationEmail,
+                confirm_email: preregistrationConfirmEmail,
+                instagram: instagram || null,
+            });
 
             setRegistrationSubmitted(true);
         } catch {
@@ -58,17 +44,41 @@ export default function EventDetail() {
     }
 
     useEffect(() => {
+        let cancelled = false;
+        setEvent(null);
+        setLoadError(false);
+
         async function loadEvent() {
             try {
                 const data = await getEvent(id);
-                setEvent(data);
+                if (!cancelled) {
+                    setEvent(data);
+                }
             } catch (error) {
                 console.error(error);
+                if (!cancelled) {
+                    setLoadError(true);
+                }
             }
         }
 
         loadEvent();
+
+        return () => {
+            cancelled = true;
+        };
     }, [id]);
+
+    if (loadError) {
+        return (
+            <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
+                <p className="mb-6">{t("eventDetail.eventNotFound")}</p>
+                <Link to="/events" className="underline underline-offset-4">
+                    {t("eventDetail.backToEvents")}
+                </Link>
+            </section>
+        );
+    }
 
     if (!event) {
         return (
