@@ -6,8 +6,10 @@ import {
     copyToClipboard,
     extractBankOptions,
     formatCurrency,
-    resolveBankDetails,
+    getTicketAvailability,
+    resolveBankAccountsForSelection,
     resolveDualTotals,
+    resolveEventDisplay,
 } from "../lib/checkoutUtils";
 import { useTranslation } from "../lib/useTranslation";
 
@@ -21,7 +23,7 @@ export default function Checkout() {
     const ticketId = searchParams.get("ticket_type_id") || location.state?.ticket?.id;
     const [event, setEvent] = useState(location.state?.event ?? null);
     const [ticket, setTicket] = useState(location.state?.ticket ?? null);
-    const quantity = Number(location.state?.quantity ?? searchParams.get("quantity")) || 1;
+    const rawQuantity = Math.max(1, Number(location.state?.quantity ?? searchParams.get("quantity")) || 1);
 
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
@@ -89,6 +91,11 @@ export default function Checkout() {
         };
     }, [event, eventId, ticketId, t]);
 
+    const availability = getTicketAvailability(ticket);
+    const quantity = availability.maxSelectable
+        ? Math.min(rawQuantity, availability.maxSelectable)
+        : rawQuantity;
+
     async function handleCopy(fieldKey, value) {
         const ok = await copyToClipboard(value);
         if (ok) {
@@ -101,7 +108,7 @@ export default function Checkout() {
 
     async function handleSubmit(submitEvent) {
         submitEvent.preventDefault();
-        if (!event || !ticket) {
+        if (!event || !ticket || availability.isSoldOut) {
             return;
         }
 
@@ -188,7 +195,7 @@ export default function Checkout() {
         );
     }
 
-    if (!event || !ticket) {
+    if (!event || !ticket || availability.isSoldOut) {
         return (
             <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-32 sm:pt-40 pb-20 text-white">
                 <div className="border border-white/15 bg-white/[0.02] p-6 sm:p-8">
@@ -207,28 +214,9 @@ export default function Checkout() {
         );
     }
 
+    const display = resolveEventDisplay(event, language, t("eventDetail.secretLocation"));
     const totals = resolveDualTotals({ event, ticket, quantity });
-    const eventImage = event.image_url || event.flyer_url || event.flyer;
-    const eventName = event.name || event.title;
-    const hasDate =
-        event.show_date !== false
-        && event.date != null
-        && String(event.date).trim() !== ""
-        && !Number.isNaN(Date.parse(event.date));
-    const formattedDate = hasDate
-        ? new Date(event.date).toLocaleDateString(language === "es" ? "es-NI" : "en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        })
-        : null;
-
-    const previewBankInfo = resolveBankDetails({ selectedBank, event });
-    const previewAccountNumber = previewBankInfo?.account_number ?? previewBankInfo?.account;
-    const previewAccountHolder =
-        previewBankInfo?.account_name
-        ?? previewBankInfo?.account_holder
-        ?? previewBankInfo?.holder_name;
+    const previewBankAccounts = resolveBankAccountsForSelection({ selectedBank, event });
 
     const steps = [
         {
@@ -273,30 +261,30 @@ export default function Checkout() {
                             </p>
 
                             <div className="flex items-start gap-4">
-                                {eventImage && (
+                                {display.imageUrl && (
                                     <div className="h-20 w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
                                         <img
-                                            src={eventImage}
-                                            alt={eventName}
+                                            src={display.imageUrl}
+                                            alt={display.name}
                                             className="h-full w-full object-cover"
                                         />
                                     </div>
                                 )}
                                 <div className="min-w-0 flex-1">
                                     <h2 className="text-xl sm:text-2xl font-bold leading-tight text-white">
-                                        {eventName}
+                                        {display.name}
                                     </h2>
                                     <div className="mt-2.5 space-y-1.5 text-sm text-white/65">
-                                        {formattedDate && (
+                                        {display.formattedDate && (
                                             <p className="flex items-center gap-2">
                                                 <Calendar size={14} className="shrink-0 text-white/45" />
-                                                <span>{formattedDate}</span>
+                                                <span>{display.formattedDate}</span>
                                             </p>
                                         )}
-                                        {event.location && (
+                                        {display.location && (
                                             <p className="flex items-center gap-2">
                                                 <MapPin size={14} className="shrink-0 text-white/45" />
-                                                <span className="truncate">{event.location}</span>
+                                                <span className="truncate">{display.location}</span>
                                             </p>
                                         )}
                                     </div>
@@ -304,33 +292,47 @@ export default function Checkout() {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-6 border-b border-white/10 space-y-3 text-sm">
+                        <div className="p-4 sm:p-6 border-b border-white/10 space-y-2.5 text-sm">
                             <div className="flex items-center justify-between gap-3">
                                 <span className="flex items-center gap-2 text-white/70">
                                     <Ticket size={15} className="text-white/45" />
                                     <span className="font-medium text-white">{ticket.name}</span>
                                 </span>
                                 <span className="font-mono tabular-nums text-white/80">
-                                    {quantity} × {formatCurrency(ticket.price, totals.baseCurrency)}
+                                    {quantity} × {totals.unitPrimaryFormatted ?? "—"}
                                 </span>
                             </div>
+
+                            {totals.subtotal !== null && totals.serviceFee !== null && totals.serviceFee > 0 && (
+                                <>
+                                    <div className="flex items-center justify-between gap-3 text-white/60">
+                                        <span>{t("eventDetail.subtotal")}</span>
+                                        <span className="font-mono tabular-nums">
+                                            {formatCurrency(totals.subtotal, totals.primaryCurrency)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3 text-white/60">
+                                        <span>{t("eventDetail.serviceFee")}</span>
+                                        <span className="font-mono tabular-nums">
+                                            {formatCurrency(totals.serviceFee, totals.primaryCurrency)}
+                                        </span>
+                                    </div>
+                                </>
+                            )}
                         </div>
 
-                        {/* Prominent Dual-Currency Total (NIO & USD) */}
+                        {/* Prominent Dual-Currency Total (Primary & Secondary) */}
                         <div className="p-4 sm:p-6 bg-white/[0.04]">
                             <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
                                 {t("eventDetail.totalToPay")}
                             </p>
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                                 <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
-                                    {totals.totalNio !== null
-                                        ? formatCurrency(totals.totalNio, "NIO")
-                                        : formatCurrency(ticket.price * quantity, totals.baseCurrency)}
+                                    {totals.primaryFormatted ?? "—"}
                                 </p>
-                                {totals.totalUsd !== null && (
+                                {totals.secondaryFormatted && (
                                     <p className="font-mono text-lg sm:text-xl font-bold text-white/85 tabular-nums">
-                                        {totals.usdEstimated ? "≈ " : ""}
-                                        {formatCurrency(totals.totalUsd, "USD")}
+                                        {totals.secondaryFormatted}
                                     </p>
                                 )}
                             </div>
@@ -340,7 +342,7 @@ export default function Checkout() {
                         </div>
                     </div>
 
-                    {/* 3-Step Payment Overview (Desktop visible in left col, also scannable on mobile) */}
+                    {/* 3-Step Payment Overview */}
                     <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-6">
                         <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
                             {t("eventDetail.howItWorks")}
@@ -348,7 +350,7 @@ export default function Checkout() {
                         <ol className="space-y-4">
                             {steps.map((step) => (
                                 <li key={step.num} className="flex items-start gap-3.5">
-                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-white/25 bg-black font-mono text-xs font-bold text-white">
+                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-white/30 bg-black font-mono text-xs font-bold text-white">
                                         {step.num}
                                     </span>
                                     <div className="min-w-0">
@@ -471,51 +473,66 @@ export default function Checkout() {
                                     })}
                                 </div>
 
-                                {previewAccountNumber && (
-                                    <div className="mt-4 border border-white/15 bg-black/80 divide-y divide-white/10">
-                                        {previewAccountHolder && (
-                                            <div className="flex items-center justify-between gap-3 px-4 py-3">
-                                                <div className="min-w-0">
-                                                    <p className="text-xs uppercase tracking-[0.16em] text-white/50">
-                                                        {t("eventDetail.accountHolder")}
-                                                    </p>
-                                                    <p className="text-sm font-semibold text-white truncate">
-                                                        {previewAccountHolder}
-                                                    </p>
+                                {previewBankAccounts.length > 0 && (
+                                    <div className="mt-4 space-y-3">
+                                        {previewBankAccounts.map((acct, index) => {
+                                            if (!acct.accountNumber) {
+                                                return null;
+                                            }
+                                            const copyKey = `preview-account-${index}`;
+                                            const labelSuffix = acct.currency ? ` (${acct.currency})` : "";
+
+                                            return (
+                                                <div
+                                                    key={copyKey}
+                                                    className="border border-white/15 bg-black/80 divide-y divide-white/10"
+                                                >
+                                                    {acct.accountHolder && (
+                                                        <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs uppercase tracking-[0.16em] text-white/50">
+                                                                    {t("eventDetail.accountHolder")}
+                                                                </p>
+                                                                <p className="text-sm font-semibold text-white truncate">
+                                                                    {acct.accountHolder}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs uppercase tracking-[0.16em] text-white/50">
+                                                                {t("eventDetail.account")}{labelSuffix}
+                                                            </p>
+                                                            <p className="font-mono text-sm font-bold text-white tabular-nums">
+                                                                {acct.accountNumber}
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopy(copyKey, acct.accountNumber)}
+                                                            className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
+                                                                copiedField === copyKey
+                                                                    ? "border-white bg-white text-black"
+                                                                    : "border-white/25 bg-white/[0.06] text-white hover:bg-white hover:text-black"
+                                                            }`}
+                                                        >
+                                                            {copiedField === copyKey ? (
+                                                                <>
+                                                                    <Check size={14} />
+                                                                    {t("eventDetail.copied")}
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Copy size={14} />
+                                                                    {t("eventDetail.copy")}
+                                                                </>
+                                                            )}
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        )}
-                                        <div className="flex items-center justify-between gap-3 px-4 py-3">
-                                            <div className="min-w-0">
-                                                <p className="text-xs uppercase tracking-[0.16em] text-white/50">
-                                                    {t("eventDetail.account")}
-                                                </p>
-                                                <p className="font-mono text-sm font-bold text-white tabular-nums">
-                                                    {previewAccountNumber}
-                                                </p>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleCopy("preview-account", previewAccountNumber)}
-                                                className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
-                                                    copiedField === "preview-account"
-                                                        ? "border-white bg-white text-black"
-                                                        : "border-white/25 bg-white/[0.06] text-white hover:bg-white hover:text-black"
-                                                }`}
-                                            >
-                                                {copiedField === "preview-account" ? (
-                                                    <>
-                                                        <Check size={14} />
-                                                        {t("eventDetail.copied")}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Copy size={14} />
-                                                        {t("eventDetail.copy")}
-                                                    </>
-                                                )}
-                                            </button>
-                                        </div>
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>

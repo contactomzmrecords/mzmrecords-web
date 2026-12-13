@@ -121,7 +121,9 @@
     "step3Desc": "Adjunta la captura o PDF de tu transferencia antes de que expire el tiempo.",
     "receiptDropzoneHint": "Toca para seleccionar una imagen o PDF del comprobante",
     "changeReceipt": "Cambiar archivo",
-    "emailMismatch": "Los correos electrónicos no coinciden."
+    "emailMismatch": "Los correos electrónicos no coinciden.",
+    "soldOut": "Agotado",
+    "secretLocation": "Ubicación secreta"
   },
   "about": {
     "about": "Sobre",

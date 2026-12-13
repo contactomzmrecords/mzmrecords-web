@@ -121,7 +121,9 @@
     "step3Desc": "Attach your transfer screenshot or PDF before the timer expires.",
     "receiptDropzoneHint": "Tap to choose an image or PDF receipt",
     "changeReceipt": "Change file",
-    "emailMismatch": "Email addresses do not match."
+    "emailMismatch": "Email addresses do not match.",
+    "soldOut": "Sold out",
+    "secretLocation": "Secret location"
   },
   "about": {
     "about": "About",

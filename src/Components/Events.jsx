@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Construction } from "lucide-react";
 import { getEvents } from "../lib/api";
+import { resolveEventDisplay } from "../lib/checkoutUtils";
 import { useTranslation } from "../lib/useTranslation";
 
 export default function Events() {
@@ -9,12 +10,18 @@ export default function Events() {
     const { language, t } = useTranslation();
 
     useEffect(() => {
+        let cancelled = false;
         getEvents()
             .then((data) => {
-                console.log("EVENTOS:", data);
-                setEvents(data);
+                if (!cancelled && Array.isArray(data)) {
+                    setEvents(data);
+                }
             })
             .catch(console.error);
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     return (
@@ -51,9 +58,12 @@ export default function Events() {
                 ) : (
                     <div className="flex flex-wrap justify-center gap-8">
                         {events.map((event) => {
-                            const flyerUrl = event.flyer_url || event.flyer || event.image_url;
-                            const title = event.title || event.name;
-                            const eventIdentifier = event.id || event._id || event.slug;
+                            const display = resolveEventDisplay(
+                                event,
+                                language,
+                                t("eventDetail.secretLocation")
+                            );
+                            const eventIdentifier = display.id;
 
                             return (
                                 <div
@@ -61,33 +71,37 @@ export default function Events() {
                                     className="w-full md:w-[calc(50%-1rem)] max-w-[620px] border border-white/10 bg-white/[0.02] overflow-hidden"
                                 >
                                     <div className="w-full aspect-[4/5] overflow-hidden bg-black" style={{ aspectRatio: "1/1" }}>
-                                        <img
-                                            src={flyerUrl}
-                                            alt={title}
-                                            className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.02]"
-                                        />
+                                        {display.imageUrl && (
+                                            <img
+                                                src={display.imageUrl}
+                                                alt={display.name}
+                                                className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.02]"
+                                            />
+                                        )}
                                     </div>
 
                                     <div className="p-6">
                                         <h3 className="text-2xl font-bold mb-3">
-                                            {title}
+                                            {display.name}
                                         </h3>
 
-                                        {event.show_date !== false && event.date && (
+                                        {display.formattedDate && (
                                             <p className="text-sm text-white/40 mb-2">
-                                                {new Date(event.date).toLocaleDateString(language === "es" ? "es-NI" : "en-US")}
+                                                {display.formattedDate}
                                             </p>
                                         )}
 
-                                        <p className="text-white/60 mb-4">
-                                            {event.location}
-                                        </p>
+                                        {display.location && (
+                                            <p className="text-white/60 mb-4">
+                                                {display.location}
+                                            </p>
+                                        )}
 
                                         <Link
                                             to={`/events/${encodeURIComponent(eventIdentifier)}`}
                                             className="mzm-btn-tickets inline-block bg-white text-black px-4 py-2 font-bold transition hover:bg-lime-300"
                                         >
-                                            {event.is_teaser === true
+                                            {display.isTeaser
                                                 ? t("events.earlyAccess")
                                                 : t("events.viewDetails")}
                                         </Link>
