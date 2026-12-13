@@ -2,21 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
     ArrowLeft,
+    Calendar,
     Check,
     Clock,
     Copy,
     FileCheck2,
     Landmark,
+    MapPin,
     Ticket,
     Upload,
 } from "lucide-react";
-import { getOrder, getPaymentInfo, uploadReceipt } from "../lib/api";
+import { getEvent, getOrder, getPaymentInfo, uploadReceipt } from "../lib/api";
 import {
     copyToClipboard,
     extractBankOptions,
     formatCurrency,
-    resolveBankDetails,
+    resolveBankAccountsForSelection,
     resolveDualTotals,
+    resolveEventDisplay,
 } from "../lib/checkoutUtils";
 import { useTranslation } from "../lib/useTranslation";
 
@@ -69,7 +72,7 @@ function CopyDetailRow({ label, value, copyValue, fieldKey, copiedField, onCopy,
 export default function Order() {
     const location = useLocation();
     const [searchParams] = useSearchParams();
-    const { t } = useTranslation();
+    const { language, t } = useTranslation();
 
     const orderId = searchParams.get("id")
         || location.state?.order?.id
@@ -90,6 +93,9 @@ export default function Order() {
     const [order, setOrder] = useState(() => (
         location.state?.order ? { ...location.state.order, token } : null
     ));
+    const [hydratedEvent, setHydratedEvent] = useState(
+        () => location.state?.event ?? location.state?.order?.event ?? null
+    );
     const [paymentInfo, setPaymentInfo] = useState(null);
     const [selectedBank, setSelectedBank] = useState(initialBank);
     const [receipt, setReceipt] = useState(null);
@@ -100,11 +106,20 @@ export default function Order() {
     const [error, setError] = useState("");
     const [isUploading, setIsUploading] = useState(false);
 
-    const stateEvent = location.state?.event ?? order?.event ?? null;
+    const stateEvent = hydratedEvent ?? order?.event ?? null;
     const stateTicket = location.state?.ticket ?? order?.items?.[0]?.ticket_type ?? null;
-    const stateQuantity = Number(
-        location.state?.quantity ?? order?.items?.[0]?.quantity ?? order?.quantity
-    ) || 1;
+    const stateQuantity = useMemo(() => {
+        if (Array.isArray(order?.items) && order.items.length > 0) {
+            const sum = order.items.reduce(
+                (acc, item) => acc + (Number(item?.quantity) || 0),
+                0
+            );
+            if (sum > 0) {
+                return sum;
+            }
+        }
+        return Number(location.state?.quantity ?? order?.quantity) || 1;
+    }, [location.state?.quantity, order]);
 
     const bankOptions = useMemo(
         () => extractBankOptions(stateEvent, order, paymentInfo),
@@ -139,6 +154,9 @@ export default function Order() {
                                 || data.order_token
                                 || data.order_access_token,
                         });
+                        if (data.event) {
+                            setHydratedEvent(data.event);
+                        }
                         if (data.status) {
                             setOrderStatus(data.status);
                         }
@@ -159,6 +177,28 @@ export default function Order() {
             cancelled = true;
         };
     }, [order, orderId, t, token]);
+
+    useEffect(() => {
+        const eventIdToLoad = order?.event_id;
+        if (hydratedEvent || !eventIdToLoad) {
+            return;
+        }
+
+        let cancelled = false;
+        getEvent(eventIdToLoad)
+            .then((eventData) => {
+                if (!cancelled && eventData) {
+                    setHydratedEvent(eventData);
+                }
+            })
+            .catch(() => {
+                // Non-blocking enrichment for direct /order?id=... loads
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [hydratedEvent, order?.event_id]);
 
     useEffect(() => {
         let cancelled = false;
@@ -244,16 +284,21 @@ export default function Order() {
         }
     }
 
-    const bankInfo = resolveBankDetails({
+    const bankAccounts = resolveBankAccountsForSelection({
         selectedBank,
         paymentInfo,
         order,
         event: stateEvent,
     });
-    const bankName = bankInfo?.bank ?? bankInfo?.bank_name ?? selectedBank.toUpperCase();
-    const accountHolder = bankInfo?.account_name ?? bankInfo?.account_holder ?? bankInfo?.holder_name;
-    const accountNumber = bankInfo?.account_number ?? bankInfo?.account;
-    const accountType = bankInfo?.account_type ?? bankInfo?.type ?? bankInfo?.currency;
+    const fallbackBankAccount = {
+        bankName: selectedBank.toUpperCase(),
+        accountHolder: null,
+        accountNumber: null,
+        accountType: null,
+        currency: null,
+    };
+    const accountsToRender = bankAccounts.length > 0 ? bankAccounts : [fallbackBankAccount];
+
     const referenceCode =
         order?.order_number
         || order?.reference_code
@@ -267,8 +312,13 @@ export default function Order() {
         order,
     });
 
-    const eventName = stateEvent?.name || stateEvent?.title || order?.event_name;
-    const eventImage = stateEvent?.image_url || stateEvent?.flyer_url || stateEvent?.flyer || order?.event_image_url;
+    const eventDisplay = resolveEventDisplay(
+        stateEvent,
+        language,
+        t("eventDetail.secretLocation")
+    );
+    const eventName = eventDisplay.name || order?.event_name;
+    const eventImage = eventDisplay.imageUrl || order?.event_image_url;
     const ticketName = stateTicket?.name || order?.items?.[0]?.ticket_name || order?.ticket_name;
 
     const reservationTime = reservationSeconds === null
@@ -353,35 +403,65 @@ export default function Order() {
                                                 {eventName}
                                             </h2>
                                         )}
-                                        {ticketName && (
-                                            <p className="mt-2 flex items-center gap-2 text-sm text-white/75">
-                                                <Ticket size={14} className="shrink-0 text-white/45" />
-                                                <span>
-                                                    {ticketName} × {stateQuantity}
-                                                </span>
-                                            </p>
-                                        )}
+                                        <div className="mt-2 space-y-1 text-sm text-white/65">
+                                            {ticketName && (
+                                                <p className="flex items-center gap-2 text-white/80">
+                                                    <Ticket size={14} className="shrink-0 text-white/45" />
+                                                    <span>
+                                                        {ticketName} × {stateQuantity}
+                                                    </span>
+                                                </p>
+                                            )}
+                                            {eventDisplay.formattedDate && (
+                                                <p className="flex items-center gap-2">
+                                                    <Calendar size={14} className="shrink-0 text-white/45" />
+                                                    <span>{eventDisplay.formattedDate}</span>
+                                                </p>
+                                            )}
+                                            {eventDisplay.location && (
+                                                <p className="flex items-center gap-2">
+                                                    <MapPin size={14} className="shrink-0 text-white/45" />
+                                                    <span className="truncate">{eventDisplay.location}</span>
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         )}
 
-                        {/* Prominent Dual-Currency Total (NIO & USD) */}
-                        {(totals.totalNio !== null || totals.totalUsd !== null) && (
+                        {totals.subtotal !== null && totals.serviceFee !== null && totals.serviceFee > 0 && (
+                            <div className="px-4 py-3.5 sm:px-6 border-b border-white/10 space-y-2 text-sm">
+                                <div className="flex items-center justify-between gap-3 text-white/65">
+                                    <span>{t("eventDetail.subtotal")}</span>
+                                    <span className="font-mono tabular-nums">
+                                        {formatCurrency(totals.subtotal, totals.primaryCurrency)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 text-white/65">
+                                    <span>{t("eventDetail.serviceFee")}</span>
+                                    <span className="font-mono tabular-nums">
+                                        {formatCurrency(totals.serviceFee, totals.primaryCurrency)}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Prominent Dual-Currency Total (Primary & Secondary) */}
+                        {(totals.primaryFormatted || totals.secondaryFormatted) && (
                             <div className="p-4 sm:p-6 border-b border-white/10 bg-white/[0.04]">
                                 <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
                                     {t("eventDetail.totalToPay")}
                                 </p>
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                                    {totals.totalNio !== null && (
+                                    {totals.primaryFormatted && (
                                         <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
-                                            {formatCurrency(totals.totalNio, "NIO")}
+                                            {totals.primaryFormatted}
                                         </p>
                                     )}
-                                    {totals.totalUsd !== null && (
+                                    {totals.secondaryFormatted && (
                                         <p className="font-mono text-lg sm:text-xl font-bold text-white/85 tabular-nums">
-                                            {totals.usdEstimated ? "≈ " : ""}
-                                            {formatCurrency(totals.totalUsd, "USD")}
+                                            {totals.secondaryFormatted}
                                         </p>
                                     )}
                                 </div>
@@ -499,69 +579,123 @@ export default function Order() {
                             )}
                         </div>
 
-                        <div className="border border-white/15 divide-y divide-white/15">
-                            <CopyDetailRow
-                                label={t("eventDetail.bank")}
-                                value={bankName}
-                                copyValue={bankName}
-                                fieldKey="bank"
-                                copiedField={copiedField}
-                                onCopy={handleCopy}
-                                t={t}
-                            />
-                            <CopyDetailRow
-                                label={t("eventDetail.accountHolder")}
-                                value={accountHolder}
-                                copyValue={accountHolder}
-                                fieldKey="holder"
-                                copiedField={copiedField}
-                                onCopy={handleCopy}
-                                t={t}
-                            />
-                            <CopyDetailRow
-                                label={t("eventDetail.account")}
-                                value={accountNumber}
-                                copyValue={accountNumber}
-                                fieldKey="account"
-                                copiedField={copiedField}
-                                onCopy={handleCopy}
-                                t={t}
-                                mono
-                            />
-                            {accountType && (
-                                <CopyDetailRow
-                                    label={t("eventDetail.accountType")}
-                                    value={accountType}
-                                    copyValue={null}
-                                    fieldKey="type"
-                                    copiedField={copiedField}
-                                    onCopy={handleCopy}
-                                    t={t}
-                                />
-                            )}
-                            {totals.totalNio !== null && (
-                                <CopyDetailRow
-                                    label={t("eventDetail.amountNio")}
-                                    value={formatCurrency(totals.totalNio, "NIO")}
-                                    copyValue={totals.totalNio.toFixed(2)}
-                                    fieldKey="amount-nio"
-                                    copiedField={copiedField}
-                                    onCopy={handleCopy}
-                                    t={t}
-                                    mono
-                                />
-                            )}
-                            {totals.totalUsd !== null && (
-                                <CopyDetailRow
-                                    label={t("eventDetail.amountUsd")}
-                                    value={`${totals.usdEstimated ? "≈ " : ""}${formatCurrency(totals.totalUsd, "USD")}`}
-                                    copyValue={totals.totalUsd.toFixed(2)}
-                                    fieldKey="amount-usd"
-                                    copiedField={copiedField}
-                                    onCopy={handleCopy}
-                                    t={t}
-                                    mono
-                                />
+                        <div className="space-y-4">
+                            {accountsToRender.map((acct, index) => {
+                                const keyPrefix = `acct-${index}`;
+                                const typeValue = [acct.accountType, acct.currency]
+                                    .filter(Boolean)
+                                    .join(" · ");
+
+                                return (
+                                    <div
+                                        key={keyPrefix}
+                                        className="border border-white/15 divide-y divide-white/15"
+                                    >
+                                        <CopyDetailRow
+                                            label={t("eventDetail.bank")}
+                                            value={acct.bankName || selectedBank.toUpperCase()}
+                                            copyValue={acct.bankName || selectedBank.toUpperCase()}
+                                            fieldKey={`${keyPrefix}-bank`}
+                                            copiedField={copiedField}
+                                            onCopy={handleCopy}
+                                            t={t}
+                                        />
+                                        <CopyDetailRow
+                                            label={t("eventDetail.accountHolder")}
+                                            value={acct.accountHolder}
+                                            copyValue={acct.accountHolder}
+                                            fieldKey={`${keyPrefix}-holder`}
+                                            copiedField={copiedField}
+                                            onCopy={handleCopy}
+                                            t={t}
+                                        />
+                                        <CopyDetailRow
+                                            label={
+                                                acct.currency
+                                                    ? `${t("eventDetail.account")} (${acct.currency})`
+                                                    : t("eventDetail.account")
+                                            }
+                                            value={acct.accountNumber}
+                                            copyValue={acct.accountNumber}
+                                            fieldKey={`${keyPrefix}-account`}
+                                            copiedField={copiedField}
+                                            onCopy={handleCopy}
+                                            t={t}
+                                            mono
+                                        />
+                                        {typeValue && (
+                                            <CopyDetailRow
+                                                label={t("eventDetail.accountType")}
+                                                value={typeValue}
+                                                copyValue={null}
+                                                fieldKey={`${keyPrefix}-type`}
+                                                copiedField={copiedField}
+                                                onCopy={handleCopy}
+                                                t={t}
+                                            />
+                                        )}
+                                    </div>
+                                );
+                            })}
+
+                            {(totals.totalNio !== null || totals.totalUsd !== null) && (
+                                <div className="border border-white/15 divide-y divide-white/15">
+                                    {totals.primaryCurrency === "USD" ? (
+                                        <>
+                                            {totals.totalUsd !== null && (
+                                                <CopyDetailRow
+                                                    label={t("eventDetail.amountUsd")}
+                                                    value={formatCurrency(totals.totalUsd, "USD")}
+                                                    copyValue={totals.totalUsd.toFixed(2)}
+                                                    fieldKey="amount-usd"
+                                                    copiedField={copiedField}
+                                                    onCopy={handleCopy}
+                                                    t={t}
+                                                    mono
+                                                />
+                                            )}
+                                            {totals.totalNio !== null && (
+                                                <CopyDetailRow
+                                                    label={t("eventDetail.amountNio")}
+                                                    value={`${totals.nioEstimated ? "≈ " : ""}${formatCurrency(totals.totalNio, "NIO")}`}
+                                                    copyValue={totals.totalNio.toFixed(2)}
+                                                    fieldKey="amount-nio"
+                                                    copiedField={copiedField}
+                                                    onCopy={handleCopy}
+                                                    t={t}
+                                                    mono
+                                                />
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            {totals.totalNio !== null && (
+                                                <CopyDetailRow
+                                                    label={t("eventDetail.amountNio")}
+                                                    value={formatCurrency(totals.totalNio, "NIO")}
+                                                    copyValue={totals.totalNio.toFixed(2)}
+                                                    fieldKey="amount-nio"
+                                                    copiedField={copiedField}
+                                                    onCopy={handleCopy}
+                                                    t={t}
+                                                    mono
+                                                />
+                                            )}
+                                            {totals.totalUsd !== null && (
+                                                <CopyDetailRow
+                                                    label={t("eventDetail.amountUsd")}
+                                                    value={`${totals.usdEstimated ? "≈ " : ""}${formatCurrency(totals.totalUsd, "USD")}`}
+                                                    copyValue={totals.totalUsd.toFixed(2)}
+                                                    fieldKey="amount-usd"
+                                                    copiedField={copiedField}
+                                                    onCopy={handleCopy}
+                                                    t={t}
+                                                    mono
+                                                />
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>
