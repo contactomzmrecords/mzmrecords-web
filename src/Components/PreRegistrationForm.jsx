@@ -46,7 +46,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
     }
 
     return (
-        <div className="border border-white/15 bg-white/[0.02] p-5 sm:p-7">
+        <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-6 md:p-7">
             <h2 className="text-xl sm:text-2xl font-bold text-white mb-5">
                 {t("eventDetail.earlyAccess")}
             </h2>
@@ -54,7 +54,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
             {submitted ? (
                 <div
                     role="status"
-                    className="border border-white/25 bg-white/[0.04] px-4 py-4 text-sm sm:text-base font-medium text-white"
+                    className="border border-white/25 bg-white/[0.04] px-4 py-4 text-sm sm:text-base font-medium text-white leading-relaxed"
                 >
                     {t("eventDetail.registrationReceived")}
                 </div>
@@ -76,7 +76,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             required
-                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                            className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                         />
                     </div>
 
@@ -96,7 +96,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
-                                className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                             />
                         </div>
 
@@ -115,7 +115,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
                                 value={confirmEmail}
                                 onChange={(e) => setConfirmEmail(e.target.value)}
                                 required
-                                className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                             />
                         </div>
                     </div>
@@ -134,14 +134,14 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
                             placeholder="@username"
                             value={instagram}
                             onChange={(e) => setInstagram(e.target.value)}
-                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                            className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                         />
                     </div>
 
                     {formError && (
                         <div
                             role="alert"
-                            className="border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300"
+                            className="border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300 break-words"
                         >
                             {formError}
                         </div>
@@ -150,7 +150,7 @@ export default function PreRegistrationForm({ eventId, organizerSlug }) {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
+                        className="w-full min-h-[48px] bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
                     >
                         {isSubmitting ? t("eventDetail.sending") : t("eventDetail.register")}
                     </button>

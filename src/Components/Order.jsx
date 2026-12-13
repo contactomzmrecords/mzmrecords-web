@@ -45,14 +45,14 @@ function CopyDetailRow({ label, value, copyValue, fieldKey, copiedField, onCopy,
     const isCopied = copiedField === fieldKey;
 
     return (
-        <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-black/75">
-            <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3.5 bg-black/75">
+            <div className="min-w-[160px] flex-1">
                 <p className="text-xs uppercase tracking-[0.18em] text-white/50">
                     {label}
                 </p>
                 <p
-                    className={`mt-1 text-base font-bold text-white break-words ${
-                        mono ? "font-mono tabular-nums tracking-tight" : ""
+                    className={`mt-1 text-base font-bold text-white ${
+                        mono ? "font-mono tabular-nums tracking-tight break-all" : "break-words"
                     }`}
                 >
                     {value || "—"}
@@ -63,7 +63,7 @@ function CopyDetailRow({ label, value, copyValue, fieldKey, copiedField, onCopy,
                 <button
                     type="button"
                     onClick={() => onCopy(fieldKey, copyValue)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-2 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
+                    className={`inline-flex shrink-0 items-center justify-center gap-1.5 min-h-[40px] border px-3.5 py-2 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
                         isCopied
                             ? "border-white bg-white text-black"
                             : "border-white/25 bg-white/[0.06] text-white hover:bg-white hover:text-black"
@@ -469,44 +469,44 @@ export default function Order() {
     ];
 
     return (
-        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
-            <div className="mb-6 flex items-center justify-between gap-4">
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-3">
                 <Link
                     to="/events"
-                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                    className="inline-flex items-center gap-2 min-h-[40px] text-sm uppercase tracking-[0.16em] text-white/60 transition hover:text-white"
                 >
-                    <ArrowLeft size={16} />
-                    {t("eventDetail.backToEvents")}
+                    <ArrowLeft size={16} className="shrink-0" />
+                    <span>{t("eventDetail.backToEvents")}</span>
                 </Link>
-                <span className="text-xs uppercase tracking-[0.25em] text-white/45">
+                <span className="text-xs uppercase tracking-[0.22em] text-white/45 shrink-0">
                     {t("eventDetail.orderReservation")}
                 </span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
                 {/* Left Column: Summary, Total, Reference, Timer */}
-                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 min-w-0">
                     <div className="border border-white/15 bg-white/[0.02] overflow-hidden">
                         <div className="p-4 sm:p-6 border-b border-white/10">
                             <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-3">
                                 {t("eventDetail.orderSummary")}
                             </p>
                             {order.event_name && (
-                                <h2 className="text-xl font-bold leading-tight text-white">
+                                <h2 className="text-lg sm:text-xl font-bold leading-tight text-white break-words">
                                     {order.event_name}
                                 </h2>
                             )}
                             <div className="mt-2.5 space-y-1.5 text-sm text-white/65">
                                 {order.event_date && (
-                                    <p className="flex items-center gap-2 font-mono text-xs">
-                                        <Calendar size={14} className="shrink-0 text-white/45" />
-                                        <span>{formatDate(order.event_date, language)}</span>
+                                    <p className="flex items-start gap-2 font-mono text-xs">
+                                        <Calendar size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                        <span className="break-words">{formatDate(order.event_date, language)}</span>
                                     </p>
                                 )}
                                 {order.event_location && (
-                                    <p className="flex items-center gap-2">
-                                        <MapPin size={14} className="shrink-0 text-white/45" />
-                                        <span className="truncate">{order.event_location}</span>
+                                    <p className="flex items-start gap-2">
+                                        <MapPin size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                        <span className="break-words">{order.event_location}</span>
                                     </p>
                                 )}
                             </div>
@@ -516,11 +516,11 @@ export default function Order() {
                                     {order.items.map((item, idx) => (
                                         <div
                                             key={`${item.ticket_type_id}-${idx}`}
-                                            className="flex items-center justify-between gap-2"
+                                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                                         >
-                                            <span className="flex items-center gap-2 text-white/80 truncate">
+                                            <span className="flex items-center gap-2 text-white/80 min-w-0">
                                                 <Ticket size={14} className="shrink-0 text-white/45" />
-                                                <span className="truncate">
+                                                <span className="break-words">
                                                     {item.ticket_type_name || item.name} × {item.quantity}
                                                 </span>
                                             </span>
@@ -541,8 +541,8 @@ export default function Order() {
                             <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
                                 {t("eventDetail.totalToPay")}
                             </p>
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                                <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+                                <p className="font-mono text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white tabular-nums">
                                     {formatMoney(totalAmount, orderCurrency)}
                                 </p>
                                 {nioEquivalent && (
@@ -552,7 +552,7 @@ export default function Order() {
                                 )}
                             </div>
                             {nioEquivalent && (
-                                <p className="mt-2 text-sm text-white/60">
+                                <p className="mt-2 text-sm text-white/60 leading-snug">
                                     {t("eventDetail.referenceTransferAmount")}:{" "}
                                     <span className="font-mono font-semibold text-white/90">
                                         {nioEquivalent} ({t("eventDetail.rateLabel")} {exchangeRate})
@@ -588,12 +588,14 @@ export default function Order() {
                             aria-live="off"
                         >
                             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] opacity-80">
-                                <Clock size={15} />
-                                {reservationSeconds === 0
-                                    ? t("eventDetail.reservationExpired")
-                                    : t("eventDetail.reservationTimeRemaining")}
+                                <Clock size={15} className="shrink-0" />
+                                <span>
+                                    {reservationSeconds === 0
+                                        ? t("eventDetail.reservationExpired")
+                                        : t("eventDetail.reservationTimeRemaining")}
+                                </span>
                             </p>
-                            <p className="mt-2 font-mono text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums">
+                            <p className="mt-2 font-mono text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight tabular-nums">
                                 {reservationTime}
                             </p>
                         </div>
@@ -601,12 +603,12 @@ export default function Order() {
                 </aside>
 
                 {/* Right Column: Status Notices, Approved Tickets/Location, Payment Guide, Bank Details, Receipt Upload */}
-                <div className="lg:col-span-7 space-y-5">
+                <div className="lg:col-span-7 min-w-0 space-y-5">
                     {/* Status Banners */}
                     {order.status === "needs_correction" && (
-                        <div className="border border-orange-400/50 bg-orange-950/25 p-5 space-y-3">
+                        <div className="border border-orange-400/50 bg-orange-950/25 p-4 sm:p-5 space-y-3">
                             <div className="flex items-center gap-2 text-orange-300">
-                                <AlertTriangle size={18} />
+                                <AlertTriangle size={18} className="shrink-0" />
                                 <h2 className="text-base font-bold uppercase tracking-[0.12em]">
                                     {t("eventDetail.correctionTitle")}
                                 </h2>
@@ -621,7 +623,7 @@ export default function Order() {
                                 </p>
                             )}
                             {order.correction_note && (
-                                <p className="border-l-2 border-orange-400/60 pl-3 text-sm text-white/80">
+                                <p className="border-l-2 border-orange-400/60 pl-3 text-sm text-white/80 break-words">
                                     {order.correction_note}
                                 </p>
                             )}
@@ -632,7 +634,7 @@ export default function Order() {
                     )}
 
                     {order.status === "review" && (
-                        <div className="border border-yellow-500/40 bg-yellow-950/20 px-5 py-4 text-sm text-yellow-200 leading-relaxed">
+                        <div className="border border-yellow-500/40 bg-yellow-950/20 px-4 sm:px-5 py-4 text-sm text-yellow-200 leading-relaxed">
                             <p className="font-bold uppercase tracking-[0.12em] mb-1">
                                 {t("eventDetail.paymentReview")}
                             </p>
@@ -641,7 +643,7 @@ export default function Order() {
                     )}
 
                     {order.status === "rejected" && (
-                        <div className="border border-red-500/40 bg-red-950/30 px-5 py-4 text-sm text-red-200 space-y-1">
+                        <div className="border border-red-500/40 bg-red-950/30 px-4 sm:px-5 py-4 text-sm text-red-200 space-y-1 break-words">
                             <p className="font-bold uppercase tracking-[0.12em]">
                                 {t("eventDetail.paymentRejected")}
                             </p>
@@ -650,7 +652,7 @@ export default function Order() {
                     )}
 
                     {order.status === "expired" && (
-                        <div className="border border-white/25 bg-white/[0.03] px-5 py-4 text-sm text-white/80">
+                        <div className="border border-white/25 bg-white/[0.03] px-4 sm:px-5 py-4 text-sm text-white/80">
                             <p className="font-bold uppercase tracking-[0.12em] mb-1">
                                 {t("eventDetail.reservationExpired")}
                             </p>
@@ -661,14 +663,14 @@ export default function Order() {
                     {/* Approved State: Protected / Revealed Venue + QR & PDF Tickets (§4.5) */}
                     {order.status === "approved" && (
                         <>
-                            <div className="border border-green-500/40 bg-green-950/20 px-5 py-4 text-sm font-bold uppercase tracking-[0.14em] text-green-300">
+                            <div className="border border-green-500/40 bg-green-950/20 px-4 sm:px-5 py-4 text-sm font-bold uppercase tracking-[0.14em] text-green-300">
                                 {t("eventDetail.paymentApproved")}
                             </div>
 
                             {order.location_mode === "secret_day_of" && !order.location_revealed && (
-                                <div className="border border-white/20 bg-white/[0.03] p-5 space-y-2">
+                                <div className="border border-white/20 bg-white/[0.03] p-4 sm:p-5 space-y-2">
                                     <div className="flex items-center gap-2 text-white">
-                                        <Lock size={16} />
+                                        <Lock size={16} className="shrink-0" />
                                         <h2 className="text-base font-bold uppercase tracking-[0.14em]">
                                             {t("eventDetail.protectedLocationTitle")}
                                         </h2>
@@ -680,14 +682,14 @@ export default function Order() {
                             )}
 
                             {order.revealed_location && (
-                                <div className="border border-white/25 bg-white/[0.04] p-5 space-y-3">
+                                <div className="border border-white/25 bg-white/[0.04] p-4 sm:p-5 space-y-3">
                                     <div className="flex items-center gap-2 text-white">
-                                        <MapPin size={16} />
+                                        <MapPin size={16} className="shrink-0" />
                                         <h2 className="text-base font-bold uppercase tracking-[0.14em]">
                                             {t("eventDetail.confirmedLocationTitle")}
                                         </h2>
                                     </div>
-                                    <p className="text-base font-semibold text-white">
+                                    <p className="text-base font-semibold text-white break-words">
                                         {order.revealed_location}
                                     </p>
                                     {order.revealed_map_url && (
@@ -695,10 +697,10 @@ export default function Order() {
                                             href={order.revealed_map_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
+                                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[44px] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
                                         >
                                             <span>{t("eventDetail.openGoogleMaps")}</span>
-                                            <ExternalLink size={14} />
+                                            <ExternalLink size={14} className="shrink-0" />
                                         </a>
                                     )}
                                 </div>
@@ -728,14 +730,14 @@ export default function Order() {
                                                     )}
                                                 </div>
 
-                                                <div className="min-w-0 flex-1 text-center sm:text-left space-y-2">
-                                                    <p className="text-lg font-bold text-white">
+                                                <div className="min-w-0 w-full flex-1 text-center sm:text-left space-y-2">
+                                                    <p className="text-lg font-bold text-white break-words">
                                                         {ticket.ticket_type_name}
                                                     </p>
-                                                    <p className="text-sm text-white/70">
+                                                    <p className="text-sm text-white/70 break-words">
                                                         {ticket.customer_name}
                                                     </p>
-                                                    <p className="font-mono text-xs uppercase tracking-[0.16em] text-white/55">
+                                                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-white/55 break-all">
                                                         {t("eventDetail.ticketCode")}:{" "}
                                                         <span className="text-white font-bold">
                                                             {ticket.ticket_code}
@@ -746,9 +748,9 @@ export default function Order() {
                                                             type="button"
                                                             onClick={() => handleDownloadPdf(ticket)}
                                                             disabled={downloadingPdfId === ticket.id}
-                                                            className="inline-flex items-center gap-2 bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.15em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
+                                                            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[44px] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.15em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
                                                         >
-                                                            <Download size={14} />
+                                                            <Download size={14} className="shrink-0" />
                                                             <span>
                                                                 {downloadingPdfId === ticket.id
                                                                     ? t("eventDetail.downloadingPdf")
@@ -772,7 +774,7 @@ export default function Order() {
                                 <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-2">
                                     {t("eventDetail.paymentInstructions")}
                                 </p>
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-6">
+                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-5 sm:mb-6">
                                     {t("eventDetail.paymentGuideTitle")}
                                 </h1>
 
@@ -798,7 +800,7 @@ export default function Order() {
                                 </ol>
 
                                 {Array.isArray(paymentInfo?.instructions) && paymentInfo.instructions.length > 0 && (
-                                    <ul className="mt-5 pt-4 border-t border-white/10 space-y-2 text-sm text-white/60 list-disc pl-5">
+                                    <ul className="mt-5 pt-4 border-t border-white/10 space-y-2 text-sm text-white/60 list-disc pl-5 break-words leading-relaxed">
                                         {paymentInfo.instructions.map((line, idx) => (
                                             <li key={idx}>{line}</li>
                                         ))}
@@ -809,7 +811,7 @@ export default function Order() {
                             {/* High-Contrast Bank Details */}
                             <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7">
                                 <div className="flex items-center gap-2 mb-4">
-                                    <Landmark size={18} className="text-white/70" />
+                                    <Landmark size={18} className="shrink-0 text-white/70" />
                                     <h2 className="text-base font-bold uppercase tracking-[0.15em] text-white">
                                         {t("eventDetail.bankDetailsTitle")}
                                     </h2>
@@ -904,7 +906,7 @@ export default function Order() {
 
                             {/* Receipt Upload Card (drag & drop + click; always visible in pending, review, needs_correction) */}
                             <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7">
-                                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-4">
                                     <h2 className="text-base font-bold uppercase tracking-[0.15em] text-white">
                                         {order.status === "needs_correction"
                                             ? t("eventDetail.uploadCorrectedReceipt")
@@ -929,7 +931,7 @@ export default function Order() {
                                         setIsDragging(false);
                                         handleSelectFile(e.dataTransfer?.files?.[0] ?? null);
                                     }}
-                                    className={`flex flex-col items-center justify-center gap-2.5 border border-dashed px-4 py-8 text-center transition cursor-pointer ${
+                                    className={`flex flex-col items-center justify-center gap-2.5 min-h-[140px] border border-dashed px-4 py-8 text-center transition cursor-pointer ${
                                         isDragging
                                             ? "border-white bg-white/[0.08]"
                                             : "border-white/30 bg-black/60 hover:border-white hover:bg-white/[0.04]"
@@ -937,7 +939,7 @@ export default function Order() {
                                 >
                                     {receipt ? (
                                         <>
-                                            <FileCheck2 size={28} className="text-white" />
+                                            <FileCheck2 size={28} className="text-white shrink-0" />
                                             <span className="text-base font-semibold text-white break-all">
                                                 {receipt.name}
                                             </span>
@@ -947,11 +949,11 @@ export default function Order() {
                                         </>
                                     ) : (
                                         <>
-                                            <Upload size={26} className="text-white/65" />
+                                            <Upload size={26} className="text-white/65 shrink-0" />
                                             <span className="text-base font-semibold text-white">
                                                 {t("eventDetail.selectReceipt")}
                                             </span>
-                                            <span className="text-sm text-white/55">
+                                            <span className="text-sm text-white/55 leading-relaxed">
                                                 {t("eventDetail.receiptDropzoneHint")}
                                             </span>
                                         </>
@@ -969,7 +971,7 @@ export default function Order() {
                                     type="button"
                                     onClick={handleReceiptUpload}
                                     disabled={isUploading}
-                                    className="mt-5 w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
+                                    className="mt-5 w-full min-h-[48px] bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
                                 >
                                     {isUploading ? t("eventDetail.processing") : t("eventDetail.sendReceipt")}
                                 </button>
@@ -977,7 +979,7 @@ export default function Order() {
                                 {uploadError && (
                                     <div
                                         role="alert"
-                                        className="mt-4 border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300"
+                                        className="mt-4 border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300 break-words"
                                     >
                                         {uploadError}
                                     </div>
