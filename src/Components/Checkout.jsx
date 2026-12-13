@@ -1,25 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Calendar, Check, Copy, Landmark, MapPin, ShieldCheck, Ticket } from "lucide-react";
 import { createOrder, getEvent } from "../lib/api";
+import {
+    copyToClipboard,
+    extractBankOptions,
+    formatCurrency,
+    resolveBankDetails,
+    resolveDualTotals,
+} from "../lib/checkoutUtils";
 import { useTranslation } from "../lib/useTranslation";
 
 export default function Checkout() {
     const location = useLocation();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const { t } = useTranslation();
+    const { language, t } = useTranslation();
+
     const eventId = searchParams.get("event_id") || location.state?.event?.id;
     const ticketId = searchParams.get("ticket_type_id") || location.state?.ticket?.id;
     const [event, setEvent] = useState(location.state?.event ?? null);
     const [ticket, setTicket] = useState(location.state?.ticket ?? null);
     const quantity = Number(location.state?.quantity ?? searchParams.get("quantity")) || 1;
+
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [confirmEmail, setConfirmEmail] = useState("");
     const [selectedBank, setSelectedBank] = useState("lafise");
+    const [copiedField, setCopiedField] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState("");
     const [loading, setLoading] = useState(!location.state?.event || !location.state?.ticket);
+
+    const bankOptions = useMemo(() => extractBankOptions(event, null, null), [event]);
+
+    useEffect(() => {
+        if (bankOptions.length > 0 && !bankOptions.includes(selectedBank)) {
+            setSelectedBank(bankOptions[0]);
+        }
+    }, [bankOptions, selectedBank]);
 
     useEffect(() => {
         if (!eventId || !ticketId) {
@@ -70,9 +89,24 @@ export default function Checkout() {
         };
     }, [event, eventId, ticketId, t]);
 
+    async function handleCopy(fieldKey, value) {
+        const ok = await copyToClipboard(value);
+        if (ok) {
+            setCopiedField(fieldKey);
+            window.setTimeout(() => {
+                setCopiedField((current) => (current === fieldKey ? null : current));
+            }, 1800);
+        }
+    }
+
     async function handleSubmit(submitEvent) {
         submitEvent.preventDefault();
         if (!event || !ticket) {
+            return;
+        }
+
+        if (email.trim().toLowerCase() !== confirmEmail.trim().toLowerCase()) {
+            setFormError(t("eventDetail.emailMismatch"));
             return;
         }
 
@@ -128,7 +162,13 @@ export default function Checkout() {
             });
 
             navigate(`/order?${params.toString()}`, {
-                state: { order: { ...orderData, token }, selectedBank },
+                state: {
+                    order: { ...orderData, token },
+                    selectedBank,
+                    event,
+                    ticket,
+                    quantity,
+                },
             });
         } catch (error) {
             console.error(error);
@@ -140,89 +180,373 @@ export default function Checkout() {
 
     if (loading) {
         return (
-            <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-                {t("eventDetail.loading")}
+            <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-32 sm:pt-40 pb-20 text-white">
+                <div className="border border-white/15 bg-white/[0.02] p-6 text-base text-white/70">
+                    {t("eventDetail.loading")}
+                </div>
             </section>
         );
     }
 
     if (!event || !ticket) {
         return (
-            <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-                <p className="mb-6">{formError || t("eventDetail.ticketUnavailable")}</p>
-                <Link to="/events" className="underline underline-offset-4">
-                    {t("eventDetail.backToEvents")}
-                </Link>
+            <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-32 sm:pt-40 pb-20 text-white">
+                <div className="border border-white/15 bg-white/[0.02] p-6 sm:p-8">
+                    <p className="mb-6 text-base text-white/80">
+                        {formError || t("eventDetail.ticketUnavailable")}
+                    </p>
+                    <Link
+                        to="/events"
+                        className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-white underline underline-offset-4 hover:text-white/80"
+                    >
+                        <ArrowLeft size={16} />
+                        {t("eventDetail.backToEvents")}
+                    </Link>
+                </div>
             </section>
         );
     }
 
+    const totals = resolveDualTotals({ event, ticket, quantity });
+    const eventImage = event.image_url || event.flyer_url || event.flyer;
+    const eventName = event.name || event.title;
+    const hasDate =
+        event.show_date !== false
+        && event.date != null
+        && String(event.date).trim() !== ""
+        && !Number.isNaN(Date.parse(event.date));
+    const formattedDate = hasDate
+        ? new Date(event.date).toLocaleDateString(language === "es" ? "es-NI" : "en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+        })
+        : null;
+
+    const previewBankInfo = resolveBankDetails({ selectedBank, event });
+    const previewAccountNumber = previewBankInfo?.account_number ?? previewBankInfo?.account;
+    const previewAccountHolder =
+        previewBankInfo?.account_name
+        ?? previewBankInfo?.account_holder
+        ?? previewBankInfo?.holder_name;
+
+    const steps = [
+        {
+            num: "01",
+            title: t("eventDetail.checkoutStep1Title"),
+            desc: t("eventDetail.checkoutStep1Desc"),
+        },
+        {
+            num: "02",
+            title: t("eventDetail.checkoutStep2Title"),
+            desc: t("eventDetail.checkoutStep2Desc"),
+        },
+        {
+            num: "03",
+            title: t("eventDetail.checkoutStep3Title"),
+            desc: t("eventDetail.checkoutStep3Desc"),
+        },
+    ];
+
     return (
-        <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-            <div className="mx-auto max-w-xl border border-white/10 bg-white/[0.02] p-6 md:p-8">
-                <p className="mb-2 text-xs uppercase tracking-[0.3em] text-white/40">
-                    {event.name}
-                </p>
-                <h1 className="mb-2 text-3xl font-bold">{t("eventDetail.checkout")}</h1>
-                <p className="mb-8 text-white/60">
-                    {ticket.name} · {quantity} × C${ticket.price}
-                </p>
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-6 flex items-center justify-between gap-4">
+                <Link
+                    to={`/events/${encodeURIComponent(event.id || eventId)}`}
+                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                >
+                    <ArrowLeft size={16} />
+                    {t("eventDetail.backToEvents")}
+                </Link>
+                <span className="text-xs uppercase tracking-[0.25em] text-white/40">
+                    MZM RECORDS
+                </span>
+            </div>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <input
-                        type="text"
-                        placeholder={t("eventDetail.fullName")}
-                        value={fullName}
-                        onChange={(inputEvent) => setFullName(inputEvent.target.value)}
-                        required
-                        className="w-full border border-white/20 bg-black p-3"
-                    />
-                    <input
-                        type="email"
-                        placeholder={t("eventDetail.email")}
-                        value={email}
-                        onChange={(inputEvent) => setEmail(inputEvent.target.value)}
-                        required
-                        className="w-full border border-white/20 bg-black p-3"
-                    />
-                    <input
-                        type="email"
-                        placeholder={t("eventDetail.confirmEmail")}
-                        value={confirmEmail}
-                        onChange={(inputEvent) => setConfirmEmail(inputEvent.target.value)}
-                        required
-                        className="w-full border border-white/20 bg-black p-3"
-                    />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+                {/* Left Column: Event & Ticket Summary */}
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                    <div className="border border-white/15 bg-white/[0.02] overflow-hidden">
+                        <div className="p-4 sm:p-6 border-b border-white/10">
+                            <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
+                                {t("eventDetail.orderSummary")}
+                            </p>
 
-                    <div>
-                        <h2 className="mb-3 text-sm font-bold uppercase tracking-[0.15em]">
-                            {t("eventDetail.paymentMethod")}
-                        </h2>
-                        <div className="flex gap-3">
-                            {["lafise", "bac", "banpro"].map((bank) => (
-                                <button
-                                    key={bank}
-                                    type="button"
-                                    onClick={() => setSelectedBank(bank)}
-                                    aria-pressed={selectedBank === bank}
-                                    className={`border px-4 py-2 ${selectedBank === bank ? "border-white bg-white text-black" : "border-white/30 text-white"}`}
-                                >
-                                    {bank.toUpperCase()}
-                                </button>
-                            ))}
+                            <div className="flex items-start gap-4">
+                                {eventImage && (
+                                    <div className="h-20 w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
+                                        <img
+                                            src={eventImage}
+                                            alt={eventName}
+                                            className="h-full w-full object-cover"
+                                        />
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="text-xl sm:text-2xl font-bold leading-tight text-white">
+                                        {eventName}
+                                    </h2>
+                                    <div className="mt-2.5 space-y-1.5 text-sm text-white/65">
+                                        {formattedDate && (
+                                            <p className="flex items-center gap-2">
+                                                <Calendar size={14} className="shrink-0 text-white/45" />
+                                                <span>{formattedDate}</span>
+                                            </p>
+                                        )}
+                                        {event.location && (
+                                            <p className="flex items-center gap-2">
+                                                <MapPin size={14} className="shrink-0 text-white/45" />
+                                                <span className="truncate">{event.location}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-4 sm:p-6 border-b border-white/10 space-y-3 text-sm">
+                            <div className="flex items-center justify-between gap-3">
+                                <span className="flex items-center gap-2 text-white/70">
+                                    <Ticket size={15} className="text-white/45" />
+                                    <span className="font-medium text-white">{ticket.name}</span>
+                                </span>
+                                <span className="font-mono tabular-nums text-white/80">
+                                    {quantity} × {formatCurrency(ticket.price, totals.baseCurrency)}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Prominent Dual-Currency Total (NIO & USD) */}
+                        <div className="p-4 sm:p-6 bg-white/[0.04]">
+                            <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
+                                {t("eventDetail.totalToPay")}
+                            </p>
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                                <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
+                                    {totals.totalNio !== null
+                                        ? formatCurrency(totals.totalNio, "NIO")
+                                        : formatCurrency(ticket.price * quantity, totals.baseCurrency)}
+                                </p>
+                                {totals.totalUsd !== null && (
+                                    <p className="font-mono text-lg sm:text-xl font-bold text-white/85 tabular-nums">
+                                        {totals.usdEstimated ? "≈ " : ""}
+                                        {formatCurrency(totals.totalUsd, "USD")}
+                                    </p>
+                                )}
+                            </div>
+                            <p className="mt-2.5 text-sm text-white/55">
+                                {t("eventDetail.dualCurrencyNote")}
+                            </p>
                         </div>
                     </div>
 
-                    {formError && <p className="text-red-400">{formError}</p>}
+                    {/* 3-Step Payment Overview (Desktop visible in left col, also scannable on mobile) */}
+                    <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-6">
+                        <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
+                            {t("eventDetail.howItWorks")}
+                        </p>
+                        <ol className="space-y-4">
+                            {steps.map((step) => (
+                                <li key={step.num} className="flex items-start gap-3.5">
+                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-white/25 bg-black font-mono text-xs font-bold text-white">
+                                        {step.num}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-white leading-snug">
+                                            {step.title}
+                                        </p>
+                                        <p className="mt-1 text-sm text-white/65 leading-relaxed">
+                                            {step.desc}
+                                        </p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                </aside>
 
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full bg-white px-6 py-3 font-bold text-black disabled:opacity-50"
-                    >
-                        {isSubmitting ? t("eventDetail.processing") : t("eventDetail.reserveOrder")}
-                    </button>
-                </form>
+                {/* Right Column: Attendee Form & Bank Selection */}
+                <div className="lg:col-span-7">
+                    <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7 md:p-8">
+                        <div className="mb-6 pb-5 border-b border-white/10">
+                            <p className="text-xs uppercase tracking-[0.28em] text-white/45 mb-2">
+                                {t("eventDetail.attendeeDetails")}
+                            </p>
+                            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                                {t("eventDetail.checkout")}
+                            </h1>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div className="space-y-4">
+                                <div>
+                                    <label
+                                        htmlFor="checkout-full-name"
+                                        className="block text-sm font-medium text-white/80 mb-2"
+                                    >
+                                        {t("eventDetail.fullName")}
+                                    </label>
+                                    <input
+                                        id="checkout-full-name"
+                                        type="text"
+                                        autoComplete="name"
+                                        placeholder={t("eventDetail.fullName")}
+                                        value={fullName}
+                                        onChange={(inputEvent) => setFullName(inputEvent.target.value)}
+                                        required
+                                        className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label
+                                            htmlFor="checkout-email"
+                                            className="block text-sm font-medium text-white/80 mb-2"
+                                        >
+                                            {t("eventDetail.email")}
+                                        </label>
+                                        <input
+                                            id="checkout-email"
+                                            type="email"
+                                            autoComplete="email"
+                                            placeholder="you@email.com"
+                                            value={email}
+                                            onChange={(inputEvent) => setEmail(inputEvent.target.value)}
+                                            required
+                                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="checkout-confirm-email"
+                                            className="block text-sm font-medium text-white/80 mb-2"
+                                        >
+                                            {t("eventDetail.confirmEmail")}
+                                        </label>
+                                        <input
+                                            id="checkout-confirm-email"
+                                            type="email"
+                                            autoComplete="email"
+                                            placeholder="you@email.com"
+                                            value={confirmEmail}
+                                            onChange={(inputEvent) => setConfirmEmail(inputEvent.target.value)}
+                                            required
+                                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="pt-2 border-t border-white/10">
+                                <div className="flex items-center gap-2 mb-1.5">
+                                    <Landmark size={16} className="text-white/60" />
+                                    <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white">
+                                        {t("eventDetail.paymentMethod")}
+                                    </h2>
+                                </div>
+                                <p className="text-sm text-white/60 mb-4">
+                                    {t("eventDetail.selectBankPrompt")}
+                                </p>
+
+                                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                                    {bankOptions.map((bank) => {
+                                        const isSelected = selectedBank === bank;
+                                        return (
+                                            <button
+                                                key={bank}
+                                                type="button"
+                                                onClick={() => setSelectedBank(bank)}
+                                                aria-pressed={isSelected}
+                                                className={`border px-3 py-3.5 text-sm font-bold uppercase tracking-[0.14em] transition cursor-pointer ${
+                                                    isSelected
+                                                        ? "border-white bg-white text-black"
+                                                        : "border-white/20 bg-black text-white hover:border-white/50"
+                                                }`}
+                                            >
+                                                {bank.toUpperCase()}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {previewAccountNumber && (
+                                    <div className="mt-4 border border-white/15 bg-black/80 divide-y divide-white/10">
+                                        {previewAccountHolder && (
+                                            <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-xs uppercase tracking-[0.16em] text-white/50">
+                                                        {t("eventDetail.accountHolder")}
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-white truncate">
+                                                        {previewAccountHolder}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                            <div className="min-w-0">
+                                                <p className="text-xs uppercase tracking-[0.16em] text-white/50">
+                                                    {t("eventDetail.account")}
+                                                </p>
+                                                <p className="font-mono text-sm font-bold text-white tabular-nums">
+                                                    {previewAccountNumber}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCopy("preview-account", previewAccountNumber)}
+                                                className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
+                                                    copiedField === "preview-account"
+                                                        ? "border-white bg-white text-black"
+                                                        : "border-white/25 bg-white/[0.06] text-white hover:bg-white hover:text-black"
+                                                }`}
+                                            >
+                                                {copiedField === "preview-account" ? (
+                                                    <>
+                                                        <Check size={14} />
+                                                        {t("eventDetail.copied")}
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Copy size={14} />
+                                                        {t("eventDetail.copy")}
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {formError && (
+                                <div
+                                    role="alert"
+                                    className="border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300"
+                                >
+                                    {formError}
+                                </div>
+                            )}
+
+                            <div className="pt-2">
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-50 cursor-pointer"
+                                >
+                                    {isSubmitting
+                                        ? t("eventDetail.processing")
+                                        : t("eventDetail.reserveOrder")}
+                                </button>
+                                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-white/50">
+                                    <ShieldCheck size={14} />
+                                    <span>{t("eventDetail.checkoutStep1Title")} · 20:00 min</span>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
         </section>
     );
