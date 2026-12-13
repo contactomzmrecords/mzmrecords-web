@@ -23,7 +23,7 @@ export default function App() {
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-black text-white relative flex flex-col">
+    <div className="min-h-screen bg-black text-white relative flex flex-col overflow-x-clip">
       <div className="noise-overlay" />
       <Topbar />
 

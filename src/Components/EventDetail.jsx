@@ -201,23 +201,23 @@ export default function EventDetail() {
     }
 
     return (
-        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
-            <div className="mb-6 flex items-center justify-between gap-4">
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-3">
                 <Link
                     to="/events"
-                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                    className="inline-flex items-center gap-2 min-h-[40px] text-sm uppercase tracking-[0.16em] text-white/60 transition hover:text-white"
                 >
-                    <ArrowLeft size={16} />
-                    {t("eventDetail.backToEvents")}
+                    <ArrowLeft size={16} className="shrink-0" />
+                    <span>{t("eventDetail.backToEvents")}</span>
                 </Link>
-                <span className="text-xs uppercase tracking-[0.25em] text-white/40">
+                <span className="text-xs uppercase tracking-[0.22em] text-white/40 shrink-0">
                     MZM RECORDS
                 </span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
                 {/* Left Column: Flyer + Organizers Card */}
-                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 min-w-0">
                     <div
                         className="relative w-full overflow-hidden border border-white/15 bg-black"
                         style={{ aspectRatio: "1/1" }}
@@ -229,15 +229,15 @@ export default function EventDetail() {
                                 className="w-full h-full object-cover"
                             />
                         )}
-                        <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
+                        <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-1.5 sm:gap-2">
                             {isInProgress && (
-                                <span className="inline-flex items-center gap-1.5 border border-white/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">
-                                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                                <span className="inline-flex items-center gap-1.5 border border-white/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur leading-tight">
+                                    <span className="h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
                                     {t("events.liveNow")}
                                 </span>
                             )}
                             {isEnded && (
-                                <span className="border border-white/25 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/65 backdrop-blur">
+                                <span className="border border-white/25 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/65 backdrop-blur leading-tight">
                                     {t("events.ended")}
                                 </span>
                             )}
@@ -246,7 +246,7 @@ export default function EventDetail() {
 
                     {showCapacityMetrics && (
                         <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-5 space-y-2.5">
-                            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.14em] text-white/65 tabular-nums">
+                            <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-[0.14em] text-white/65 tabular-nums">
                                 <span>
                                     {event.available}/{event.capacity} {t("events.availableLabel")}
                                 </span>
@@ -279,7 +279,7 @@ export default function EventDetail() {
                                             key={`${org.name}-${idx}`}
                                             className={idx > 0 ? "pt-4" : ""}
                                         >
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3 min-w-0">
                                                 <div className="h-10 w-10 shrink-0 rounded-full border border-white/20 bg-black overflow-hidden flex items-center justify-center text-xs font-bold text-white/80">
                                                     {org.logo_url ? (
                                                         <img
@@ -291,8 +291,8 @@ export default function EventDetail() {
                                                         <span>{getInitials(org.name)}</span>
                                                     )}
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-white truncate">
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm font-bold text-white break-words">
                                                         {org.name}
                                                     </p>
                                                     {org.bio && (
@@ -311,10 +311,10 @@ export default function EventDetail() {
                                                             href={url}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1 border border-white/20 px-2.5 py-1 text-xs font-medium text-white/75 transition hover:border-white hover:text-white"
+                                                            className="inline-flex items-center gap-1.5 min-h-[36px] border border-white/20 px-3 py-1.5 text-xs font-medium text-white/75 transition hover:border-white hover:text-white"
                                                         >
                                                             <span>{SOCIAL_LABELS[key]}</span>
-                                                            <ExternalLink size={11} />
+                                                            <ExternalLink size={11} className="shrink-0" />
                                                         </a>
                                                     ))}
                                                 </div>
@@ -330,16 +330,16 @@ export default function EventDetail() {
                 {/* Right Column: Event Info, Teaser/Inline Pre-Reg, Ticket Selector */}
                 <div className="lg:col-span-7 min-w-0 space-y-6">
                     <div>
-                        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight break-words">
                             {eventName}
                         </h1>
 
                         {!isTeaser && (
-                            <div className="mt-4 space-y-2 text-sm text-white/70">
+                            <div className="mt-4 space-y-2.5 text-sm text-white/70">
                                 {event.show_date !== false && event.date && (
-                                    <p className="flex items-center gap-2 font-mono">
-                                        <Calendar size={15} className="shrink-0 text-white/45" />
-                                        <span>
+                                    <p className="flex items-start gap-2 font-mono text-xs sm:text-sm">
+                                        <Calendar size={15} className="shrink-0 mt-0.5 text-white/45" />
+                                        <span className="break-words">
                                             {formatDate(event.date, language)}
                                             {event.end_date
                                                 ? ` — ${formatDate(event.end_date, language)}`
@@ -349,15 +349,15 @@ export default function EventDetail() {
                                 )}
 
                                 {event.location && (
-                                    <p className="flex items-center gap-2">
-                                        <MapPin size={15} className="shrink-0 text-white/45" />
-                                        <span>{event.location}</span>
+                                    <p className="flex items-start gap-2">
+                                        <MapPin size={15} className="shrink-0 mt-0.5 text-white/45" />
+                                        <span className="break-words">{event.location}</span>
                                     </p>
                                 )}
 
                                 {event.location_mode === "secret_day_of" && (
-                                    <p className="inline-flex items-center gap-1.5 border border-white/20 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/85">
-                                        <Lock size={13} />
+                                    <p className="inline-flex items-center gap-2 border border-white/20 bg-white/[0.04] px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/85 leading-snug">
+                                        <Lock size={13} className="shrink-0" />
                                         <span>{t("eventDetail.secretLocationDayOf")}</span>
                                     </p>
                                 )}
@@ -365,7 +365,7 @@ export default function EventDetail() {
                         )}
 
                         {event.description && (
-                            <p className="text-white/75 mt-6 text-base leading-relaxed whitespace-pre-line">
+                            <p className="text-white/75 mt-5 sm:mt-6 text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
                                 {event.description}
                             </p>
                         )}
@@ -388,7 +388,7 @@ export default function EventDetail() {
                             {isSalesClosed && (
                                 <div
                                     role="status"
-                                    className="border border-white/30 bg-white/[0.05] px-4 py-3.5 text-sm font-semibold text-white"
+                                    className="border border-white/30 bg-white/[0.05] px-4 py-3.5 text-sm font-semibold text-white leading-relaxed"
                                 >
                                     {salesClosedReason}
                                 </div>
@@ -402,12 +402,12 @@ export default function EventDetail() {
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="flex items-center justify-between gap-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
                                         <h2 className="text-xs uppercase tracking-[0.25em] text-white/50">
                                             {t("eventDetail.ticketsAvailable")}
                                         </h2>
                                         {event.gated_early_bird && (
-                                            <span className="text-xs text-white/55">
+                                            <span className="text-xs text-white/55 leading-snug">
                                                 {t("eventDetail.earlyBirdLimit")}
                                             </span>
                                         )}
@@ -423,7 +423,7 @@ export default function EventDetail() {
                                             return (
                                                 <div
                                                     key={ticket.id}
-                                                    className={`border p-4 sm:p-5 flex flex-wrap sm:flex-nowrap justify-between items-center gap-4 transition ${
+                                                    className={`border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition ${
                                                         isSalesClosed
                                                             ? "border-white/10 bg-white/[0.01] opacity-60"
                                                             : count > 0
@@ -431,26 +431,26 @@ export default function EventDetail() {
                                                                 : "border-white/15 bg-white/[0.02]"
                                                     }`}
                                                 >
-                                                    <div className="min-w-0 flex-1">
+                                                    <div className="min-w-0 flex-1 space-y-1.5">
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                            <h3 className="text-lg font-bold text-white">
+                                                            <h3 className="text-lg font-bold text-white leading-snug break-words">
                                                                 {ticket.name}
                                                             </h3>
                                                             {ticket.requires_preregistration && (
-                                                                <span className="border border-white/25 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/75">
+                                                                <span className="inline-block border border-white/25 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/75 leading-tight">
                                                                     {t("eventDetail.requiresPreregistration")}
                                                                 </span>
                                                             )}
                                                         </div>
                                                         {ticket.description && (
-                                                            <p className="text-white/55 text-sm mt-1">
+                                                            <p className="text-white/60 text-sm leading-relaxed break-words">
                                                                 {ticket.description}
                                                             </p>
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-4 shrink-0">
-                                                        <div className="text-right">
+                                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t border-white/10 sm:border-t-0 shrink-0">
+                                                        <div className="text-left sm:text-right">
                                                             <p className="font-mono text-lg font-extrabold text-white tabular-nums">
                                                                 {formatMoney(ticket.price, eventCurrency)}
                                                             </p>
@@ -461,15 +461,15 @@ export default function EventDetail() {
                                                             )}
                                                         </div>
 
-                                                        <div className="flex items-center border border-white/25 bg-black">
+                                                        <div className="flex items-center border border-white/25 bg-black shrink-0">
                                                             <button
                                                                 type="button"
                                                                 aria-label={`Decrease ${ticket.name}`}
                                                                 onClick={() => updateQty(ticket.id, -1)}
                                                                 disabled={isSalesClosed || count <= 0}
-                                                                className="px-3 py-2.5 text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
+                                                                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
                                                             >
-                                                                <Minus size={15} />
+                                                                <Minus size={16} />
                                                             </button>
                                                             <span className="min-w-[2.5rem] text-center font-mono text-sm font-bold tabular-nums text-white">
                                                                 {count}
@@ -479,9 +479,9 @@ export default function EventDetail() {
                                                                 aria-label={`Increase ${ticket.name}`}
                                                                 onClick={() => updateQty(ticket.id, 1)}
                                                                 disabled={isSalesClosed}
-                                                                className="px-3 py-2.5 text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
+                                                                className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
                                                             >
-                                                                <Plus size={15} />
+                                                                <Plus size={16} />
                                                             </button>
                                                         </div>
                                                     </div>
@@ -491,18 +491,18 @@ export default function EventDetail() {
                                     </div>
 
                                     {/* Summary & Checkout CTA */}
-                                    <div className="border border-white/20 bg-white/[0.03] p-5 sm:p-6">
+                                    <div className="border border-white/20 bg-white/[0.03] p-4 sm:p-6">
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                                             <div>
                                                 <p className="text-xs uppercase tracking-[0.25em] text-white/50">
                                                     {t("eventDetail.totalToPay")}
                                                 </p>
-                                                <p className="mt-1 font-mono text-3xl font-extrabold tracking-tight text-white tabular-nums">
+                                                <p className="mt-1 font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white tabular-nums">
                                                     {formatMoney(totalAmount, eventCurrency)}
                                                 </p>
                                             </div>
                                             {totalNioEquiv && totalQty > 0 && (
-                                                <p className="font-mono text-base font-bold text-white/75 tabular-nums">
+                                                <p className="font-mono text-sm sm:text-base font-bold text-white/75 tabular-nums">
                                                     {totalNioEquiv} ({t("eventDetail.rateLabel")} {exchangeRate})
                                                 </p>
                                             )}
@@ -512,7 +512,7 @@ export default function EventDetail() {
                                             type="button"
                                             onClick={proceedCheckout}
                                             disabled={isSalesClosed || totalQty <= 0}
-                                            className="mt-5 w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-35 cursor-pointer"
+                                            className="mt-5 w-full min-h-[48px] bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-35 cursor-pointer"
                                         >
                                             {t("eventDetail.continuePurchase")}
                                             {totalQty > 0 ? ` (${totalQty})` : ""}

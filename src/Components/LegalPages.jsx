@@ -72,25 +72,25 @@ export default function LegalPages({ type = "terms" }) {
             ]);
 
     return (
-        <section className="max-w-4xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
-            <div className="mb-6 flex items-center justify-between gap-4">
+        <section className="max-w-4xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-3">
                 <Link
                     to="/events"
-                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                    className="inline-flex items-center gap-2 min-h-[40px] text-sm uppercase tracking-[0.16em] text-white/60 transition hover:text-white"
                 >
-                    <ArrowLeft size={16} />
-                    {t("eventDetail.backToEvents")}
+                    <ArrowLeft size={16} className="shrink-0" />
+                    <span>{t("eventDetail.backToEvents")}</span>
                 </Link>
-                <span className="text-xs uppercase tracking-[0.25em] text-white/40">
+                <span className="text-xs uppercase tracking-[0.22em] text-white/40 shrink-0">
                     MZM RECORDS
                 </span>
             </div>
 
-            <div className="border border-white/15 bg-white/[0.02] p-5 sm:p-8 md:p-10">
+            <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-8 md:p-10">
                 <p className="text-xs uppercase tracking-[0.25em] text-white/45 mb-2">
                     MZM Records
                 </p>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-8">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-6 sm:mb-8 break-words">
                     {title}
                 </h1>
 

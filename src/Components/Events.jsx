@@ -41,35 +41,35 @@ function EventCard({ ev, language, t, archived = false }) {
                 )}
 
                 {/* Lifecycle & Status Badges */}
-                <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-2 pointer-events-none">
+                <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-none">
                     {isInProgress && (
-                        <span className="inline-flex items-center gap-1.5 border border-white/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">
-                            <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 border border-white/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur leading-tight">
+                            <span className="h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
                             {t("events.liveNow")}
                         </span>
                     )}
 
                     {ev.is_teaser ? (
-                        <span className="border border-white/30 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">
+                        <span className="border border-white/30 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur leading-tight">
                             {t("events.preregistrationOpen")}
                         </span>
                     ) : (
                         <>
                             {dateTag && (
-                                <span className="border border-white/25 bg-black/85 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/90 backdrop-blur">
+                                <span className="border border-white/25 bg-black/85 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white/90 backdrop-blur leading-tight">
                                     {dateTag}
                                 </span>
                             )}
                             {isEnded ? (
-                                <span className="border border-white/20 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/60 backdrop-blur">
+                                <span className="border border-white/20 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/60 backdrop-blur leading-tight">
                                     {t("events.ended")}
                                 </span>
                             ) : isSalesClosed ? (
-                                <span className="border border-white/30 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/85 backdrop-blur">
+                                <span className="border border-white/30 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white/85 backdrop-blur leading-tight">
                                     {t("events.onlineSalesClosed")}
                                 </span>
                             ) : ev.sold_out ? (
-                                <span className="border border-red-500/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-red-300 backdrop-blur">
+                                <span className="border border-red-500/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-red-300 backdrop-blur leading-tight">
                                     {t("events.soldOut")}
                                 </span>
                             ) : null}
@@ -78,10 +78,10 @@ function EventCard({ ev, language, t, archived = false }) {
                 </div>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
                 {cardOrganizers.length > 0 && (
-                    <div className="flex items-center gap-2.5">
-                        <div className="flex -space-x-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex -space-x-2 shrink-0">
                             {cardOrganizers.slice(0, 3).map((org, idx) => (
                                 <div
                                     key={`${org.name}-${idx}`}
@@ -99,14 +99,14 @@ function EventCard({ ev, language, t, archived = false }) {
                                 </div>
                             ))}
                         </div>
-                        <p className="text-xs uppercase tracking-[0.16em] text-white/55 truncate">
+                        <p className="text-xs uppercase tracking-[0.14em] text-white/55 truncate">
                             {cardOrganizers.map((o) => o.name).join(" × ")}
                         </p>
                     </div>
                 )}
 
-                <div>
-                    <h3 className="text-2xl font-bold text-white leading-tight">
+                <div className="min-w-0">
+                    <h3 className="text-xl sm:text-2xl font-bold text-white leading-tight break-words">
                         {title}
                     </h3>
 
@@ -117,9 +117,9 @@ function EventCard({ ev, language, t, archived = false }) {
                     )}
 
                     {ev.location && (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/65">
-                            <MapPin size={14} className="shrink-0 text-white/40" />
-                            <span className="truncate">{ev.location}</span>
+                        <p className="mt-1.5 flex items-start gap-1.5 text-sm text-white/65">
+                            <MapPin size={14} className="shrink-0 mt-0.5 text-white/40" />
+                            <span className="break-words">{ev.location}</span>
                         </p>
                     )}
                 </div>
@@ -132,7 +132,7 @@ function EventCard({ ev, language, t, archived = false }) {
                             </p>
                         ) : (
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between text-xs font-mono text-white/60 tabular-nums">
+                                <div className="flex items-center justify-between gap-2 text-xs font-mono text-white/60 tabular-nums">
                                     <span>
                                         {ev.available}/{ev.capacity} {t("events.availableLabel")}
                                     </span>
@@ -152,7 +152,7 @@ function EventCard({ ev, language, t, archived = false }) {
                 <div className="pt-1">
                     <Link
                         to={`/events/${encodeURIComponent(eventIdentifier)}`}
-                        className="mzm-btn-tickets inline-block bg-white text-black px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.16em] transition hover:bg-white/90"
+                        className="mzm-btn-tickets inline-flex w-full sm:w-auto items-center justify-center min-h-[44px] bg-white text-black px-5 py-3 text-xs font-extrabold uppercase tracking-[0.16em] transition hover:bg-white/90"
                     >
                         {ev.is_teaser === true
                             ? t("events.earlyAccess")
@@ -214,11 +214,11 @@ export default function Events() {
     );
 
     return (
-        <section id="events" className="py-32 border-b border-[var(--line)]">
-            <div className="max-w-[var(--max)] mx-auto px-4 sm:px-6">
-                <div className="flex flex-col md:flex-row justify-between items-start mb-16 gap-8">
+        <section id="events" className="pt-28 pb-20 sm:py-32 border-b border-[var(--line)]">
+            <div className="max-w-[var(--max)] mx-auto px-3 sm:px-6">
+                <div className="flex flex-col md:flex-row justify-between items-start mb-12 sm:mb-16 gap-6 sm:gap-8">
                     <div className="max-w-xl">
-                        <h2 className="text-6xl md:text-8xl font-extrabold uppercase leading-[0.8] font-display mb-6">
+                        <h2 className="text-5xl sm:text-6xl md:text-8xl font-extrabold uppercase leading-[0.85] font-display mb-4 sm:mb-6">
                             {t("events.live")} <br />
                             <span className="text-white/60 italic">{t("events.events")}</span>
                         </h2>
@@ -226,23 +226,23 @@ export default function Events() {
                 </div>
 
                 {!loading && upcomingEvents.length === 0 ? (
-                    <div className="border border-white/10 bg-white/[0.02] py-28 px-8 flex flex-col items-center justify-center text-center">
-                        <Construction size={64} className="text-white/30 mb-8" />
+                    <div className="border border-white/10 bg-white/[0.02] py-16 sm:py-28 px-5 sm:px-8 flex flex-col items-center justify-center text-center">
+                        <Construction size={56} className="text-white/30 mb-6 sm:mb-8" />
 
-                        <h3 className="text-4xl md:text-5xl font-display uppercase mb-6">
+                        <h3 className="text-3xl sm:text-4xl md:text-5xl font-display uppercase mb-4 sm:mb-6 break-words">
                             {t("events.noDates")}
                         </h3>
 
-                        <p className="max-w-xl text-white/50 leading-relaxed">
+                        <p className="max-w-xl text-sm sm:text-base text-white/50 leading-relaxed">
                             {t("events.preparing")}
                         </p>
 
-                        <span className="mt-10 text-xs tracking-[0.4em] uppercase text-white/30">
+                        <span className="mt-8 sm:mt-10 text-xs tracking-[0.35em] uppercase text-white/30">
                             {t("events.comingSoon")}
                         </span>
                     </div>
                 ) : (
-                    <div className="flex flex-wrap justify-center gap-8">
+                    <div className="flex flex-wrap justify-center gap-6 sm:gap-8">
                         {upcomingEvents.map((ev) => (
                             <EventCard
                                 key={ev.id || ev._id || ev.slug}

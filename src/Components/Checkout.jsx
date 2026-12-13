@@ -287,32 +287,32 @@ export default function Checkout() {
     ];
 
     return (
-        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
-            <div className="mb-6 flex items-center justify-between gap-4">
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-3">
                 <Link
                     to={`/events/${encodeURIComponent(cart.event_id)}`}
-                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                    className="inline-flex items-center gap-2 min-h-[40px] text-sm uppercase tracking-[0.16em] text-white/60 transition hover:text-white"
                 >
-                    <ArrowLeft size={16} />
-                    {t("eventDetail.backToEvents")}
+                    <ArrowLeft size={16} className="shrink-0" />
+                    <span>{t("eventDetail.backToEvents")}</span>
                 </Link>
-                <span className="text-xs uppercase tracking-[0.25em] text-white/40">
+                <span className="text-xs uppercase tracking-[0.22em] text-white/40 shrink-0">
                     MZM RECORDS
                 </span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
                 {/* Left Column: Event & Ticket Summary */}
-                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 min-w-0">
                     <div className="border border-white/15 bg-white/[0.02] overflow-hidden">
                         <div className="p-4 sm:p-6 border-b border-white/10">
                             <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
                                 {t("eventDetail.orderSummary")}
                             </p>
 
-                            <div className="flex items-start gap-4">
+                            <div className="flex items-start gap-3.5 sm:gap-4">
                                 {eventImage && (
-                                    <div className="h-20 w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
+                                    <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
                                         <img
                                             src={eventImage}
                                             alt={eventName}
@@ -321,20 +321,20 @@ export default function Checkout() {
                                     </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <h2 className="text-xl sm:text-2xl font-bold leading-tight text-white">
+                                    <h2 className="text-lg sm:text-2xl font-bold leading-tight text-white break-words">
                                         {eventName}
                                     </h2>
-                                    <div className="mt-2.5 space-y-1.5 text-sm text-white/65">
+                                    <div className="mt-2 space-y-1.5 text-sm text-white/65">
                                         {event?.show_date !== false && event?.date && (
-                                            <p className="flex items-center gap-2 font-mono text-xs">
-                                                <Calendar size={14} className="shrink-0 text-white/45" />
-                                                <span>{formatDate(event.date, language)}</span>
+                                            <p className="flex items-start gap-2 font-mono text-xs">
+                                                <Calendar size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                                <span className="break-words">{formatDate(event.date, language)}</span>
                                             </p>
                                         )}
                                         {event?.location && (
-                                            <p className="flex items-center gap-2">
-                                                <MapPin size={14} className="shrink-0 text-white/45" />
-                                                <span className="truncate">{event.location}</span>
+                                            <p className="flex items-start gap-2">
+                                                <MapPin size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                                <span className="break-words">{event.location}</span>
                                             </p>
                                         )}
                                     </div>
@@ -346,11 +346,11 @@ export default function Checkout() {
                             {cart.items.map((item) => (
                                 <div
                                     key={item.ticket_type_id}
-                                    className="flex items-center justify-between gap-3"
+                                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                                 >
                                     <span className="flex items-center gap-2 text-white/75 min-w-0">
                                         <Ticket size={15} className="shrink-0 text-white/45" />
-                                        <span className="font-medium text-white truncate">
+                                        <span className="font-medium text-white break-words">
                                             {item.name}
                                         </span>
                                     </span>
@@ -366,8 +366,8 @@ export default function Checkout() {
                             <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
                                 {t("eventDetail.totalToPay")}
                             </p>
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                                <p className="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+                                <p className="font-mono text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white tabular-nums">
                                     {formatMoney(totalAmount, eventCurrency)}
                                 </p>
                                 {nioEquivalent && (
@@ -377,7 +377,7 @@ export default function Checkout() {
                                 )}
                             </div>
                             {nioEquivalent && (
-                                <p className="mt-2 text-sm text-white/60">
+                                <p className="mt-2 text-sm text-white/60 leading-snug">
                                     {t("eventDetail.referenceTransferAmount")}:{" "}
                                     <span className="font-mono font-semibold text-white/90">
                                         {nioEquivalent} ({t("eventDetail.rateLabel")} {exchangeRate})
@@ -413,13 +413,13 @@ export default function Checkout() {
                 </aside>
 
                 {/* Right Column: Attendee Form, Dynamic Bank Selector & Terms */}
-                <div className="lg:col-span-7">
+                <div className="lg:col-span-7 min-w-0">
                     <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7 md:p-8">
                         <div className="mb-6 pb-5 border-b border-white/10">
                             <p className="text-xs uppercase tracking-[0.28em] text-white/45 mb-2">
                                 {t("eventDetail.attendeeDetails")}
                             </p>
-                            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+                            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white">
                                 {t("eventDetail.checkout")}
                             </h1>
                         </div>
@@ -441,7 +441,7 @@ export default function Checkout() {
                                         value={fullName}
                                         onChange={(e) => setFullName(e.target.value)}
                                         required
-                                        className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                        className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                                     />
                                 </div>
 
@@ -461,7 +461,7 @@ export default function Checkout() {
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             required
-                                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                            className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                                         />
                                     </div>
 
@@ -480,7 +480,7 @@ export default function Checkout() {
                                             value={confirmEmail}
                                             onChange={(e) => setConfirmEmail(e.target.value)}
                                             required
-                                            className="w-full border border-white/20 bg-black px-4 py-3.5 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
+                                            className="w-full min-h-[48px] border border-white/20 bg-black px-4 py-3 text-base text-white placeholder:text-white/35 transition focus:border-white focus:outline-none"
                                         />
                                     </div>
                                 </div>
@@ -489,7 +489,7 @@ export default function Checkout() {
                             {/* Dynamic Per-Event Bank Selector */}
                             <div className="pt-2 border-t border-white/10">
                                 <div className="flex items-center gap-2 mb-1.5">
-                                    <Landmark size={16} className="text-white/60" />
+                                    <Landmark size={16} className="shrink-0 text-white/60" />
                                     <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-white">
                                         {t("eventDetail.paymentMethod")}
                                     </h2>
@@ -514,7 +514,7 @@ export default function Checkout() {
                                                     type="button"
                                                     onClick={() => setSelectedBank(bank.id)}
                                                     aria-pressed={isSelected}
-                                                    className={`border px-3 py-3 text-left transition cursor-pointer ${
+                                                    className={`flex items-center justify-between sm:block min-h-[52px] border px-3.5 py-3 text-left transition cursor-pointer ${
                                                         isSelected
                                                             ? "border-white bg-white text-black"
                                                             : "border-white/20 bg-black text-white hover:border-white/50"
@@ -524,7 +524,7 @@ export default function Checkout() {
                                                         {bank.name}
                                                     </span>
                                                     <span
-                                                        className={`mt-0.5 block font-mono text-xs ${
+                                                        className={`sm:mt-0.5 block font-mono text-xs shrink-0 ${
                                                             isSelected ? "text-black/70" : "text-white/55"
                                                         }`}
                                                     >
@@ -562,24 +562,24 @@ export default function Checkout() {
                                                 <p className="text-xs uppercase tracking-[0.16em] text-white/50">
                                                     {t("eventDetail.accountHolder")}
                                                 </p>
-                                                <p className="text-sm font-semibold text-white">
+                                                <p className="text-sm font-semibold text-white break-words">
                                                     {selectedBankObj.account_holder}
                                                 </p>
                                             </div>
                                         )}
-                                        <div className="flex items-center justify-between gap-3 px-4 py-3">
-                                            <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-3">
+                                            <div className="min-w-[160px] flex-1">
                                                 <p className="text-xs uppercase tracking-[0.16em] text-white/50">
                                                     {t("eventDetail.account")} ({selectedBankObj.currency})
                                                 </p>
-                                                <p className="font-mono text-sm font-bold text-white tabular-nums">
+                                                <p className="font-mono text-sm font-bold text-white tabular-nums break-all">
                                                     {selectedBankObj.account_number}
                                                 </p>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => handleCopy("preview-account", selectedBankObj.account_number)}
-                                                className={`inline-flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
+                                                className={`inline-flex shrink-0 items-center justify-center gap-1.5 min-h-[40px] border px-3.5 py-2 text-xs font-bold uppercase tracking-[0.12em] transition cursor-pointer ${
                                                     copiedField === "preview-account"
                                                         ? "border-white bg-white text-black"
                                                         : "border-white/25 bg-white/[0.06] text-white hover:bg-white hover:text-black"
@@ -609,7 +609,7 @@ export default function Checkout() {
                                         type="checkbox"
                                         checked={acceptedTerms}
                                         onChange={(e) => setAcceptedTerms(e.target.checked)}
-                                        className="mt-1 h-4 w-4 shrink-0 accent-white cursor-pointer"
+                                        className="mt-0.5 h-5 w-5 shrink-0 accent-white cursor-pointer"
                                     />
                                     <span className="text-sm text-white/75 leading-relaxed">
                                         {t("eventDetail.termsPrefix")}{" "}
@@ -638,7 +638,7 @@ export default function Checkout() {
                             {formError && (
                                 <div
                                     role="alert"
-                                    className="border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300"
+                                    className="border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm font-medium text-red-300 break-words"
                                 >
                                     {formError}
                                 </div>
@@ -653,14 +653,14 @@ export default function Checkout() {
                                         || bankOptions.length === 0
                                         || !acceptedTerms
                                     }
-                                    className="w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-40 cursor-pointer"
+                                    className="w-full min-h-[48px] bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-40 cursor-pointer"
                                 >
                                     {isSubmitting
                                         ? t("eventDetail.processing")
                                         : t("eventDetail.reserveOrder")}
                                 </button>
-                                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-white/50">
-                                    <ShieldCheck size={14} />
+                                <p className="mt-3 flex items-center justify-center gap-2 text-xs text-white/50 text-center">
+                                    <ShieldCheck size={14} className="shrink-0" />
                                     <span>
                                         {cart.gated_early_bird
                                             ? t("eventDetail.earlyBirdLimit")
