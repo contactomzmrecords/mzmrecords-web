@@ -1,63 +1,72 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { getEvent, preregisterEvent } from "../lib/api";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+    ArrowLeft,
+    Calendar,
+    ExternalLink,
+    Lock,
+    MapPin,
+    Minus,
+    Plus,
+} from "lucide-react";
+import { getEvent, ORGANIZER_SLUG } from "../lib/api";
+import {
+    formatDate,
+    formatMoney,
+    formatNioEquivalent,
+    getInitials,
+    resolveEventOrganizers,
+    saveCart,
+} from "../lib/checkoutUtils";
 import { useTranslation } from "../lib/useTranslation";
+import PreRegistrationForm from "./PreRegistrationForm";
 
+const SOCIAL_LABELS = {
+    instagram: "Instagram",
+    tiktok: "TikTok",
+    facebook: "Facebook",
+    website: "Web",
+    soundcloud: "SoundCloud",
+    spotify: "Spotify",
+};
 
 export default function EventDetail() {
     const { id } = useParams();
+    const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const { language, t } = useTranslation();
 
-    const [event, setEvent] = useState(null);
-    const [loadError, setLoadError] = useState(false);
-    const [selectedTicket, setSelectedTicket] = useState(null);
-    const [preregistrationName, setPreregistrationName] = useState("");
-    const [preregistrationEmail, setPreregistrationEmail] = useState("");
-    const [preregistrationConfirmEmail, setPreregistrationConfirmEmail] = useState("");
-    const [instagram, setInstagram] = useState("");
-    const [registrationSubmitted, setRegistrationSubmitted] = useState(false);
-    const [formError, setFormError] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const organizerFilter = (
+        searchParams.get("organizer_slug")
+        || searchParams.get("organizer")
+        || ORGANIZER_SLUG
+    ).trim();
 
-    const [quantity, setQuantity] = useState(1);
+    const requestKey = `${id}:${organizerFilter}`;
+    const [eventState, setEventState] = useState({
+        key: null,
+        data: null,
+        error: false,
+    });
+    const [qtyState, setQtyState] = useState({ key: null, values: {} });
 
-    async function handlePreregistrationSubmit(submitEvent) {
-        submitEvent.preventDefault();
-        setFormError("");
-        setIsSubmitting(true);
-
-        try {
-            await preregisterEvent(id, {
-                name: preregistrationName,
-                email: preregistrationEmail,
-                confirm_email: preregistrationConfirmEmail,
-                instagram: instagram || null,
-            });
-
-            setRegistrationSubmitted(true);
-        } catch {
-            setFormError(t("eventDetail.registrationFailed"));
-        } finally {
-            setIsSubmitting(false);
-        }
-    }
+    const event = eventState.key === requestKey ? eventState.data : null;
+    const loadError = eventState.key === requestKey ? eventState.error : false;
+    const qty = qtyState.key === requestKey ? qtyState.values : {};
 
     useEffect(() => {
         let cancelled = false;
-        setEvent(null);
-        setLoadError(false);
 
         async function loadEvent() {
             try {
-                const data = await getEvent(id);
+                const data = await getEvent(id, organizerFilter);
                 if (!cancelled) {
-                    setEvent(data);
+                    setEventState({ key: requestKey, data, error: false });
                 }
             } catch (error) {
                 console.error(error);
                 if (!cancelled) {
-                    setLoadError(true);
+                    setEventState({ key: requestKey, data: null, error: true });
                 }
             }
         }
@@ -67,199 +76,452 @@ export default function EventDetail() {
         return () => {
             cancelled = true;
         };
-    }, [id]);
+    }, [id, organizerFilter, requestKey]);
 
     if (loadError) {
         return (
-            <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-                <p className="mb-6">{t("eventDetail.eventNotFound")}</p>
-                <Link to="/events" className="underline underline-offset-4">
-                    {t("eventDetail.backToEvents")}
-                </Link>
+            <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-32 sm:pt-40 pb-20 text-white">
+                <div className="border border-white/15 bg-white/[0.02] p-6 sm:p-8">
+                    <p className="mb-6 text-base text-white/80">
+                        {t("eventDetail.eventNotFound")}
+                    </p>
+                    <Link
+                        to="/events"
+                        className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-white underline underline-offset-4 hover:text-white/80"
+                    >
+                        <ArrowLeft size={16} />
+                        {t("eventDetail.backToEvents")}
+                    </Link>
+                </div>
             </section>
         );
     }
 
     if (!event) {
         return (
-            <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-                {t("eventDetail.loading")}
+            <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-32 sm:pt-40 pb-20 text-white">
+                <div className="border border-white/15 bg-white/[0.02] p-6 text-base text-white/70">
+                    {t("eventDetail.loading")}
+                </div>
             </section>
         );
     }
 
+    const isTeaser = event.is_teaser === true;
+    const activeTicketTypes = (event.ticket_types || []).filter(
+        (tt) => tt.is_active !== false
+    );
+    const showCapacityMetrics =
+        !isTeaser
+        && event.is_published === true
+        && activeTicketTypes.length > 0
+        && event.available > 0
+        && event.capacity != null;
+
+    const eventCurrency = event.currency === "USD" ? "USD" : "NIO";
+    const exchangeRate =
+        eventCurrency === "USD" && Number(event.exchange_rate) > 0
+            ? Number(event.exchange_rate)
+            : null;
+
+    const isEnded = event.is_ended === true;
+    const isInProgress = event.is_in_progress === true;
+    const isSalesClosed = !isTeaser && (isEnded || event.sales_open === false);
+    const showInlinePrereg =
+        !isTeaser
+        && !isSalesClosed
+        && !event.gated_early_bird
+        && activeTicketTypes.some((tt) => tt.requires_preregistration);
+
+    const eventOrganizers = resolveEventOrganizers(event);
+    const eventImage = event.image_url || event.flyer_url || event.flyer;
+    const eventName = event.name || event.title;
+    const capacityPct = showCapacityMetrics && event.capacity
+        ? Math.min(100, Math.round(((event.sold || 0) / event.capacity) * 100))
+        : 0;
+
+    const selectedItems = activeTicketTypes
+        .map((tt) => ({
+            ticket_type_id: tt.id,
+            quantity: Math.max(0, Number(qty[tt.id] || 0)),
+            name: tt.name,
+            price: tt.price,
+            requires_preregistration: Boolean(tt.requires_preregistration),
+        }))
+        .filter((item) => item.quantity > 0);
+
+    const totalQty = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalAmount = selectedItems.reduce(
+        (sum, item) => sum + Number(item.price || 0) * item.quantity,
+        0
+    );
+    const totalNioEquiv = exchangeRate
+        ? formatNioEquivalent(totalAmount, exchangeRate)
+        : null;
+
+    const salesClosedReason = isEnded
+        ? t("eventDetail.salesClosedEnded")
+        : event.sales_closed_manual
+            ? t("eventDetail.salesClosedManual")
+            : t("eventDetail.salesClosedCutoff");
+
+    function updateQty(ticketTypeId, delta) {
+        if (isSalesClosed) {
+            return;
+        }
+        setQtyState((prev) => {
+            const currentValues = prev.key === requestKey ? prev.values : {};
+            return {
+                key: requestKey,
+                values: {
+                    ...currentValues,
+                    [ticketTypeId]: Math.max(0, (Number(currentValues[ticketTypeId]) || 0) + delta),
+                },
+            };
+        });
+    }
+
+    function proceedCheckout() {
+        if (isSalesClosed || totalQty <= 0) {
+            return;
+        }
+
+        const cartPayload = {
+            event_id: event.id || id,
+            event_name: eventName,
+            organizer_slug: event.organizer_slug || organizerFilter || "mzm-records",
+            currency: eventCurrency,
+            exchange_rate: exchangeRate,
+            gated_early_bird: Boolean(event.gated_early_bird),
+            items: selectedItems,
+        };
+
+        saveCart(cartPayload);
+        navigate("/checkout", { state: { cart: cartPayload, event } });
+    }
+
     return (
-        <section className="max-w-[var(--max)] mx-auto px-6 pt-40 pb-20 text-white">
-            <div className="grid lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] gap-10 lg:gap-16 items-start">
-                <div className="lg:sticky lg:top-28 self-start">
-                    <div className="w-full aspect-[4/5] overflow-hidden bg-black" style={{ aspectRatio: "1/1" }}>
-                <img
-                    src={event.image_url}
-                    alt={event.name}
-                    className="w-full h-full object-cover"
-                />
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-28 sm:pt-36 pb-16 sm:pb-24 text-white">
+            <div className="mb-6 flex items-center justify-between gap-4">
+                <Link
+                    to="/events"
+                    className="inline-flex items-center gap-2 text-sm uppercase tracking-[0.18em] text-white/60 transition hover:text-white"
+                >
+                    <ArrowLeft size={16} />
+                    {t("eventDetail.backToEvents")}
+                </Link>
+                <span className="text-xs uppercase tracking-[0.25em] text-white/40">
+                    MZM RECORDS
+                </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+                {/* Left Column: Flyer + Organizers Card */}
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+                    <div
+                        className="relative w-full overflow-hidden border border-white/15 bg-black"
+                        style={{ aspectRatio: "1/1" }}
+                    >
+                        {eventImage && (
+                            <img
+                                src={eventImage}
+                                alt={eventName}
+                                className="w-full h-full object-cover"
+                            />
+                        )}
+                        <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
+                            {isInProgress && (
+                                <span className="inline-flex items-center gap-1.5 border border-white/40 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur">
+                                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                                    {t("events.liveNow")}
+                                </span>
+                            )}
+                            {isEnded && (
+                                <span className="border border-white/25 bg-black/85 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/65 backdrop-blur">
+                                    {t("events.ended")}
+                                </span>
+                            )}
+                        </div>
                     </div>
-                </div>
 
-                <div className="min-w-0">
-            <h1 className="text-5xl font-bold mb-4">
-                {event.name}
-            </h1>
-
-            {event.show_date !== false &&
-                event.date != null &&
-                String(event.date).trim() !== "" &&
-                !Number.isNaN(Date.parse(event.date)) && (
-                    <p className="text-white/50 mt-4">
-                        {new Date(event.date).toLocaleDateString(language === "es" ? "es-NI" : "en-US")}
-                    </p>
-                )}
-
-<p className="text-white/60 mt-2">
-    {event.location}
-</p>
-
-<p className="text-white/80 mt-8 max-w-3xl leading-relaxed">
-    {event.description}
-</p>
-
-            {event.is_teaser === true ? (
-                <form onSubmit={handlePreregistrationSubmit} className="mt-12 space-y-4">
-                    <h2 className="text-2xl font-bold mb-6">
-                        {t("eventDetail.earlyAccess")}
-                    </h2>
-
-                    {registrationSubmitted ? (
-                        <p className="text-green-400">{t("eventDetail.registrationReceived")}</p>
-                    ) : (
-                        <>
-                            <input
-                                type="text"
-                                placeholder={t("eventDetail.name")}
-                                value={preregistrationName}
-                                onChange={(e) => setPreregistrationName(e.target.value)}
-                                required
-                                className="w-full bg-black border border-white/20 p-3"
-                            />
-                            <input
-                                type="email"
-                                placeholder={t("eventDetail.email")}
-                                value={preregistrationEmail}
-                                onChange={(e) => setPreregistrationEmail(e.target.value)}
-                                required
-                                className="w-full bg-black border border-white/20 p-3"
-                            />
-                            <input
-                                type="email"
-                                placeholder={t("eventDetail.confirmEmail")}
-                                value={preregistrationConfirmEmail}
-                                onChange={(e) => setPreregistrationConfirmEmail(e.target.value)}
-                                required
-                                className="w-full bg-black border border-white/20 p-3"
-                            />
-                            <input
-                                type="text"
-                                placeholder={t("eventDetail.instagramOptional")}
-                                value={instagram}
-                                onChange={(e) => setInstagram(e.target.value)}
-                                className="w-full bg-black border border-white/20 p-3"
-                            />
-                            {formError && <p className="text-red-400">{formError}</p>}
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="bg-white text-black px-6 py-3 font-bold"
-                            >
-                                {isSubmitting ? t("eventDetail.sending") : t("eventDetail.register")}
-                            </button>
-                        </>
+                    {showCapacityMetrics && (
+                        <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-5 space-y-2.5">
+                            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.14em] text-white/65 tabular-nums">
+                                <span>
+                                    {event.available}/{event.capacity} {t("events.availableLabel")}
+                                </span>
+                                <span>{capacityPct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-white/10 overflow-hidden">
+                                <div
+                                    className="h-full bg-white transition-all duration-500"
+                                    style={{ width: `${capacityPct}%` }}
+                                />
+                            </div>
+                        </div>
                     )}
-                </form>
-            ) : (
-                <>
-            <h2 className="text-2xl font-bold mt-12 mb-6">
-    {t("eventDetail.ticketsAvailable")}
-</h2>
 
-<div className="space-y-4">
-    {event.ticket_types?.map((ticket) => (
-        <div
-            key={ticket.id}
-            className="border border-white/10 p-4 flex justify-between items-center"
-        >
-            <div>
-                <h3 className="font-bold">{ticket.name}</h3>
-                <p className="text-white/50 text-sm">
-                    {ticket.description}
-                </p>
-            </div>
+                    {eventOrganizers.length > 0 && (
+                        <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-5 space-y-4">
+                            <p className="text-xs uppercase tracking-[0.22em] text-white/45">
+                                {eventOrganizers.length > 1
+                                    ? t("eventDetail.coHostedBy")
+                                    : t("eventDetail.organizedBy")}
+                            </p>
+                            <div className="space-y-4 divide-y divide-white/10">
+                                {eventOrganizers.map((org, idx) => {
+                                    const socialEntries = Object.entries(org.social_links || {}).filter(
+                                        ([key, url]) => SOCIAL_LABELS[key] && typeof url === "string" && url.trim()
+                                    );
 
-            <div className="text-right">
-                <p className="font-bold">
-                    C${ticket.price}
-                </p>
+                                    return (
+                                        <div
+                                            key={`${org.name}-${idx}`}
+                                            className={idx > 0 ? "pt-4" : ""}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div className="h-10 w-10 shrink-0 rounded-full border border-white/20 bg-black overflow-hidden flex items-center justify-center text-xs font-bold text-white/80">
+                                                    {org.logo_url ? (
+                                                        <img
+                                                            src={org.logo_url}
+                                                            alt={org.name}
+                                                            className="h-full w-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <span>{getInitials(org.name)}</span>
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-bold text-white truncate">
+                                                        {org.name}
+                                                    </p>
+                                                    {org.bio && (
+                                                        <p className="text-xs text-white/55 line-clamp-2 mt-0.5">
+                                                            {org.bio}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
 
-                <button
-    type="button"
-    onClick={() => {
-        setSelectedTicket(ticket);
-        setQuantity(1);
-    }}
-    className="bg-white text-black px-6 py-3 font-bold"
->
-    {t("eventDetail.buy")}
-</button>
-            </div>
-        </div>
-    ))}
-</div>
-        {selectedTicket && (
-    <div className="mt-8 border border-white/10 p-6">
-        <h3 className="text-xl font-bold mb-2">
-            {t("eventDetail.selectedTicket")}
-        </h3>
+                                            {socialEntries.length > 0 && (
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    {socialEntries.map(([key, url]) => (
+                                                        <a
+                                                            key={key}
+                                                            href={url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 border border-white/20 px-2.5 py-1 text-xs font-medium text-white/75 transition hover:border-white hover:text-white"
+                                                        >
+                                                            <span>{SOCIAL_LABELS[key]}</span>
+                                                            <ExternalLink size={11} />
+                                                        </a>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </aside>
 
-        <p>{selectedTicket.name}</p>
-        <p>C${selectedTicket.price}</p>
+                {/* Right Column: Event Info, Teaser/Inline Pre-Reg, Ticket Selector */}
+                <div className="lg:col-span-7 min-w-0 space-y-6">
+                    <div>
+                        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+                            {eventName}
+                        </h1>
 
-        <div className="flex items-center gap-4 mt-4">
-    <button
-        type="button"
-        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-        className="bg-white text-black px-3 py-1"
-    >
-        -
-    </button>
+                        {!isTeaser && (
+                            <div className="mt-4 space-y-2 text-sm text-white/70">
+                                {event.show_date !== false && event.date && (
+                                    <p className="flex items-center gap-2 font-mono">
+                                        <Calendar size={15} className="shrink-0 text-white/45" />
+                                        <span>
+                                            {formatDate(event.date, language)}
+                                            {event.end_date
+                                                ? ` — ${formatDate(event.end_date, language)}`
+                                                : ""}
+                                        </span>
+                                    </p>
+                                )}
 
-    <span>{quantity}</span>
+                                {event.location && (
+                                    <p className="flex items-center gap-2">
+                                        <MapPin size={15} className="shrink-0 text-white/45" />
+                                        <span>{event.location}</span>
+                                    </p>
+                                )}
 
-    <button
-        type="button"
-        onClick={() => setQuantity(quantity + 1)}
-        className="bg-white text-black px-3 py-1"
-    >
-        +
-    </button>
+                                {event.location_mode === "secret_day_of" && (
+                                    <p className="inline-flex items-center gap-1.5 border border-white/20 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/85">
+                                        <Lock size={13} />
+                                        <span>{t("eventDetail.secretLocationDayOf")}</span>
+                                    </p>
+                                )}
+                            </div>
+                        )}
 
-    <p className="mt-4 font-bold">
-    {t("eventDetail.total")}: C${selectedTicket.price * quantity}
-</p>
+                        {event.description && (
+                            <p className="text-white/75 mt-6 text-base leading-relaxed whitespace-pre-line">
+                                {event.description}
+                            </p>
+                        )}
+                    </div>
 
-</div>
+                    {isTeaser ? (
+                        <PreRegistrationForm
+                            eventId={event.id || id}
+                            organizerSlug={organizerFilter}
+                        />
+                    ) : (
+                        <div className="space-y-6">
+                            {showInlinePrereg && (
+                                <PreRegistrationForm
+                                    eventId={event.id || id}
+                                    organizerSlug={organizerFilter}
+                                />
+                            )}
 
-        <button
-            type="button"
-            onClick={() => navigate(`/checkout?event_id=${encodeURIComponent(event.id || id)}&ticket_type_id=${encodeURIComponent(selectedTicket.id)}&quantity=${quantity}`, {
-                state: { event, ticket: selectedTicket, quantity },
-            })}
-            className="mt-6 bg-white text-black px-6 py-3 font-bold"
-        >
-            {t("eventDetail.continuePurchase")}
-        </button>
-    </div>
-)}
-                </>
-            )}
+                            {isSalesClosed && (
+                                <div
+                                    role="status"
+                                    className="border border-white/30 bg-white/[0.05] px-4 py-3.5 text-sm font-semibold text-white"
+                                >
+                                    {salesClosedReason}
+                                </div>
+                            )}
+
+                            {event.sold_out && !isSalesClosed ? (
+                                <div className="border border-white/15 bg-white/[0.02] p-6 text-center">
+                                    <p className="text-base font-bold uppercase tracking-[0.2em] text-white/75">
+                                        {t("events.soldOut")}
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <h2 className="text-xs uppercase tracking-[0.25em] text-white/50">
+                                            {t("eventDetail.ticketsAvailable")}
+                                        </h2>
+                                        {event.gated_early_bird && (
+                                            <span className="text-xs text-white/55">
+                                                {t("eventDetail.earlyBirdLimit")}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        {activeTicketTypes.map((ticket) => {
+                                            const count = Math.max(0, Number(qty[ticket.id]) || 0);
+                                            const nioEquiv = exchangeRate
+                                                ? formatNioEquivalent(ticket.price, exchangeRate)
+                                                : null;
+
+                                            return (
+                                                <div
+                                                    key={ticket.id}
+                                                    className={`border p-4 sm:p-5 flex flex-wrap sm:flex-nowrap justify-between items-center gap-4 transition ${
+                                                        isSalesClosed
+                                                            ? "border-white/10 bg-white/[0.01] opacity-60"
+                                                            : count > 0
+                                                                ? "border-white bg-white/[0.05]"
+                                                                : "border-white/15 bg-white/[0.02]"
+                                                    }`}
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <h3 className="text-lg font-bold text-white">
+                                                                {ticket.name}
+                                                            </h3>
+                                                            {ticket.requires_preregistration && (
+                                                                <span className="border border-white/25 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/75">
+                                                                    {t("eventDetail.requiresPreregistration")}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {ticket.description && (
+                                                            <p className="text-white/55 text-sm mt-1">
+                                                                {ticket.description}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="flex items-center gap-4 shrink-0">
+                                                        <div className="text-right">
+                                                            <p className="font-mono text-lg font-extrabold text-white tabular-nums">
+                                                                {formatMoney(ticket.price, eventCurrency)}
+                                                            </p>
+                                                            {nioEquiv && (
+                                                                <p className="font-mono text-xs text-white/55 tabular-nums">
+                                                                    {nioEquiv}
+                                                                </p>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="flex items-center border border-white/25 bg-black">
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Decrease ${ticket.name}`}
+                                                                onClick={() => updateQty(ticket.id, -1)}
+                                                                disabled={isSalesClosed || count <= 0}
+                                                                className="px-3 py-2.5 text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
+                                                            >
+                                                                <Minus size={15} />
+                                                            </button>
+                                                            <span className="min-w-[2.5rem] text-center font-mono text-sm font-bold tabular-nums text-white">
+                                                                {count}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Increase ${ticket.name}`}
+                                                                onClick={() => updateQty(ticket.id, 1)}
+                                                                disabled={isSalesClosed}
+                                                                className="px-3 py-2.5 text-white transition hover:bg-white hover:text-black disabled:opacity-30 cursor-pointer"
+                                                            >
+                                                                <Plus size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Summary & Checkout CTA */}
+                                    <div className="border border-white/20 bg-white/[0.03] p-5 sm:p-6">
+                                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                                            <div>
+                                                <p className="text-xs uppercase tracking-[0.25em] text-white/50">
+                                                    {t("eventDetail.totalToPay")}
+                                                </p>
+                                                <p className="mt-1 font-mono text-3xl font-extrabold tracking-tight text-white tabular-nums">
+                                                    {formatMoney(totalAmount, eventCurrency)}
+                                                </p>
+                                            </div>
+                                            {totalNioEquiv && totalQty > 0 && (
+                                                <p className="font-mono text-base font-bold text-white/75 tabular-nums">
+                                                    {totalNioEquiv} ({t("eventDetail.rateLabel")} {exchangeRate})
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={proceedCheckout}
+                                            disabled={isSalesClosed || totalQty <= 0}
+                                            className="mt-5 w-full bg-white px-6 py-4 text-sm sm:text-base font-extrabold uppercase tracking-[0.18em] text-black transition hover:bg-white/90 disabled:opacity-35 cursor-pointer"
+                                        >
+                                            {t("eventDetail.continuePurchase")}
+                                            {totalQty > 0 ? ` (${totalQty})` : ""}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         </section>
