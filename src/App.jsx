@@ -11,6 +11,7 @@ import Media from "./Components/Media";
 import EventDetail from "./Components/EventDetail";
 import Checkout from "./Components/Checkout";
 import Order from "./Components/Order";
+import LegalPages from "./Components/LegalPages";
 import { useTranslation } from "./lib/useTranslation";
 
 export default function App() {
@@ -39,6 +40,9 @@ export default function App() {
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order" element={<Order />} />
+          <Route path="/order/:id" element={<Order />} />
+          <Route path="/terminos" element={<LegalPages type="terms" />} />
+          <Route path="/privacidad" element={<LegalPages type="privacy" />} />
           <Route path="/media" element={<Media />} />
 
           <Route path="/about" element={
