@@ -423,7 +423,7 @@ export default function EventDetail() {
                                             return (
                                                 <div
                                                     key={ticket.id}
-                                                    className={`border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition ${
+                                                    className={`border p-4 sm:p-5 flex flex-col gap-3 transition ${
                                                         isSalesClosed
                                                             ? "border-white/10 bg-white/[0.01] opacity-60"
                                                             : count > 0
@@ -431,31 +431,33 @@ export default function EventDetail() {
                                                                 : "border-white/15 bg-white/[0.02]"
                                                     }`}
                                                 >
-                                                    <div className="min-w-0 flex-1 space-y-1.5">
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <h3 className="text-lg font-bold text-white leading-snug break-words">
-                                                                {ticket.name}
-                                                            </h3>
-                                                            {ticket.requires_preregistration && (
-                                                                <span className="inline-block border border-white/25 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/75 leading-tight">
-                                                                    {t("eventDetail.requiresPreregistration")}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {ticket.description && (
-                                                            <p className="text-white/60 text-sm leading-relaxed break-words">
-                                                                {ticket.description}
-                                                            </p>
+                                                    {/* Header + Badge (full width, never touches price) */}
+                                                    <div className="w-full min-w-0 flex flex-col items-start gap-1.5">
+                                                        <h3 className="text-lg font-bold text-white leading-snug break-words">
+                                                            {ticket.name}
+                                                        </h3>
+                                                        {ticket.requires_preregistration && (
+                                                            <span className="inline-block border border-white/25 bg-white/[0.04] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80 leading-tight">
+                                                                {t("eventDetail.requiresPreregistration")}
+                                                            </span>
                                                         )}
                                                     </div>
 
-                                                    <div className="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t border-white/10 sm:border-t-0 shrink-0">
-                                                        <div className="text-left sm:text-right">
-                                                            <p className="font-mono text-lg font-extrabold text-white tabular-nums">
+                                                    {/* Full-width Description */}
+                                                    {ticket.description && (
+                                                        <p className="w-full text-white/60 text-sm leading-relaxed break-words">
+                                                            {ticket.description}
+                                                        </p>
+                                                    )}
+
+                                                    {/* Price + Stepper Footer Row */}
+                                                    <div className="w-full flex items-center justify-between gap-4 pt-3 border-t border-white/10">
+                                                        <div className="min-w-0 text-left">
+                                                            <p className="font-mono text-lg sm:text-xl font-extrabold text-white tabular-nums leading-tight">
                                                                 {formatMoney(ticket.price, eventCurrency)}
                                                             </p>
                                                             {nioEquiv && (
-                                                                <p className="font-mono text-xs text-white/55 tabular-nums">
+                                                                <p className="mt-0.5 font-mono text-xs text-white/55 tabular-nums">
                                                                     {nioEquiv}
                                                                 </p>
                                                             )}

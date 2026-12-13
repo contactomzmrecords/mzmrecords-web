@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Calendar, Check, Copy, Landmark, MapPin, ShieldCheck, Ticket } from "lucide-react";
+import { ArrowLeft, Calendar, Check, ChevronDown, Copy, Landmark, MapPin, ShieldCheck, Ticket } from "lucide-react";
 import { createOrder, getEvent, getOrderAccessToken, saveOrderAccessToken } from "../lib/api";
 import {
     clearCart,
@@ -31,6 +31,7 @@ export default function Checkout() {
     const [email, setEmail] = useState("");
     const [confirmEmail, setConfirmEmail] = useState("");
     const [acceptedTerms, setAcceptedTerms] = useState(false);
+    const [stepsOpen, setStepsOpen] = useState(false);
     const [copiedField, setCopiedField] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState("");
@@ -287,8 +288,8 @@ export default function Checkout() {
     ];
 
     return (
-        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24 text-white">
-            <div className="mb-5 sm:mb-6 flex items-center justify-between gap-3">
+        <section className="max-w-5xl mx-auto px-3 sm:px-6 pt-20 sm:pt-28 lg:pt-36 pb-12 sm:pb-20 text-white">
+            <div className="mb-3 sm:mb-6 flex items-center justify-between gap-3">
                 <Link
                     to={`/events/${encodeURIComponent(cart.event_id)}`}
                     className="inline-flex items-center gap-2 min-h-[40px] text-sm uppercase tracking-[0.16em] text-white/60 transition hover:text-white"
@@ -301,18 +302,18 @@ export default function Checkout() {
                 </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
                 {/* Left Column: Event & Ticket Summary */}
-                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 min-w-0">
+                <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-3 sm:space-y-5 min-w-0">
                     <div className="border border-white/15 bg-white/[0.02] overflow-hidden">
-                        <div className="p-4 sm:p-6 border-b border-white/10">
-                            <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
+                        <div className="p-3.5 sm:p-5 border-b border-white/10">
+                            <p className="text-[11px] uppercase tracking-[0.25em] text-white/50 mb-2.5 sm:mb-3.5">
                                 {t("eventDetail.orderSummary")}
                             </p>
 
-                            <div className="flex items-start gap-3.5 sm:gap-4">
+                            <div className="flex items-start gap-3 sm:gap-4">
                                 {eventImage && (
-                                    <div className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
+                                    <div className="h-14 w-14 sm:h-20 sm:w-20 shrink-0 overflow-hidden border border-white/15 bg-black">
                                         <img
                                             src={eventImage}
                                             alt={eventName}
@@ -321,19 +322,19 @@ export default function Checkout() {
                                     </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <h2 className="text-lg sm:text-2xl font-bold leading-tight text-white break-words">
+                                    <h2 className="text-base sm:text-2xl font-bold leading-tight text-white break-words">
                                         {eventName}
                                     </h2>
-                                    <div className="mt-2 space-y-1.5 text-sm text-white/65">
+                                    <div className="mt-1.5 sm:mt-2 space-y-1 text-xs sm:text-sm text-white/65">
                                         {event?.show_date !== false && event?.date && (
-                                            <p className="flex items-start gap-2 font-mono text-xs">
-                                                <Calendar size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                            <p className="flex items-start gap-1.5 font-mono text-xs">
+                                                <Calendar size={13} className="shrink-0 mt-0.5 text-white/45" />
                                                 <span className="break-words">{formatDate(event.date, language)}</span>
                                             </p>
                                         )}
                                         {event?.location && (
-                                            <p className="flex items-start gap-2">
-                                                <MapPin size={14} className="shrink-0 mt-0.5 text-white/45" />
+                                            <p className="flex items-start gap-1.5">
+                                                <MapPin size={13} className="shrink-0 mt-0.5 text-white/45" />
                                                 <span className="break-words">{event.location}</span>
                                             </p>
                                         )}
@@ -342,14 +343,14 @@ export default function Checkout() {
                             </div>
                         </div>
 
-                        <div className="p-4 sm:p-6 border-b border-white/10 space-y-2.5 text-sm">
+                        <div className="px-3.5 py-3 sm:p-5 border-b border-white/10 space-y-2 text-sm">
                             {cart.items.map((item) => (
                                 <div
                                     key={item.ticket_type_id}
                                     className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
                                 >
                                     <span className="flex items-center gap-2 text-white/75 min-w-0">
-                                        <Ticket size={15} className="shrink-0 text-white/45" />
+                                        <Ticket size={14} className="shrink-0 text-white/45" />
                                         <span className="font-medium text-white break-words">
                                             {item.name}
                                         </span>
@@ -362,22 +363,22 @@ export default function Checkout() {
                         </div>
 
                         {/* Prominent Total (with §5.2 Currency Pairing) */}
-                        <div className="p-4 sm:p-6 bg-white/[0.04]">
-                            <p className="text-xs uppercase tracking-[0.25em] text-white/55 mb-2">
+                        <div className="px-3.5 py-3.5 sm:p-5 bg-white/[0.04]">
+                            <p className="text-[11px] uppercase tracking-[0.25em] text-white/55 mb-1.5">
                                 {t("eventDetail.totalToPay")}
                             </p>
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                 <p className="font-mono text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white tabular-nums">
                                     {formatMoney(totalAmount, eventCurrency)}
                                 </p>
                                 {nioEquivalent && (
-                                    <p className="font-mono text-base sm:text-lg font-bold text-white/85 tabular-nums">
+                                    <p className="font-mono text-sm sm:text-lg font-bold text-white/85 tabular-nums">
                                         {nioEquivalent}
                                     </p>
                                 )}
                             </div>
                             {nioEquivalent && (
-                                <p className="mt-2 text-sm text-white/60 leading-snug">
+                                <p className="mt-1.5 text-xs sm:text-sm text-white/60 leading-snug">
                                     {t("eventDetail.referenceTransferAmount")}:{" "}
                                     <span className="font-mono font-semibold text-white/90">
                                         {nioEquivalent} ({t("eventDetail.rateLabel")} {exchangeRate})
@@ -387,36 +388,55 @@ export default function Checkout() {
                         </div>
                     </div>
 
-                    {/* 3-Step Payment Overview */}
-                    <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-6">
-                        <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-4">
-                            {t("eventDetail.howItWorks")}
-                        </p>
-                        <ol className="space-y-4">
-                            {steps.map((step) => (
-                                <li key={step.num} className="flex items-start gap-3.5">
-                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-white/30 bg-black font-mono text-xs font-bold text-white">
-                                        {step.num}
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-bold text-white leading-snug">
-                                            {step.title}
-                                        </p>
-                                        <p className="mt-1 text-sm text-white/65 leading-relaxed">
-                                            {step.desc}
-                                        </p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
+                    {/* 3-Step Payment Overview — compact collapsible on mobile, always expanded on desktop */}
+                    <div className="border border-white/15 bg-white/[0.02]">
+                        <button
+                            type="button"
+                            onClick={() => setStepsOpen((open) => !open)}
+                            aria-expanded={stepsOpen}
+                            className="lg:hidden w-full flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-3 text-left cursor-pointer"
+                        >
+                            <span className="text-xs font-bold uppercase tracking-[0.2em] text-white/75">
+                                {t("eventDetail.howItWorks")} · 01 / 02 / 03
+                            </span>
+                            <ChevronDown
+                                size={16}
+                                className={`shrink-0 text-white/60 transition-transform duration-200 ${
+                                    stepsOpen ? "rotate-180" : ""
+                                }`}
+                            />
+                        </button>
+
+                        <div className={`${stepsOpen ? "block" : "hidden"} lg:block px-3.5 pb-3.5 pt-1 lg:p-5`}>
+                            <p className="hidden lg:block text-xs uppercase tracking-[0.25em] text-white/50 mb-3.5">
+                                {t("eventDetail.howItWorks")}
+                            </p>
+                            <ol className="space-y-3">
+                                {steps.map((step) => (
+                                    <li key={step.num} className="flex items-start gap-3">
+                                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-white/30 bg-black font-mono text-[11px] font-bold text-white">
+                                            {step.num}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold text-white leading-snug">
+                                                {step.title}
+                                            </p>
+                                            <p className="mt-0.5 text-sm text-white/65 leading-snug">
+                                                {step.desc}
+                                            </p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
                     </div>
                 </aside>
 
                 {/* Right Column: Attendee Form, Dynamic Bank Selector & Terms */}
                 <div className="lg:col-span-7 min-w-0">
                     <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7 md:p-8">
-                        <div className="mb-6 pb-5 border-b border-white/10">
-                            <p className="text-xs uppercase tracking-[0.28em] text-white/45 mb-2">
+                        <div className="mb-4 sm:mb-6 pb-3.5 sm:pb-5 border-b border-white/10">
+                            <p className="text-[11px] uppercase tracking-[0.28em] text-white/45 mb-1.5">
                                 {t("eventDetail.attendeeDetails")}
                             </p>
                             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white">
@@ -424,8 +444,8 @@ export default function Checkout() {
                             </h1>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div className="space-y-4">
+                        <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
+                            <div className="space-y-3.5 sm:space-y-4">
                                 <div>
                                     <label
                                         htmlFor="checkout-full-name"

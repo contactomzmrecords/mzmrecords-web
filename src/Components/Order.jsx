@@ -771,27 +771,27 @@ export default function Order() {
                     {canUploadReceipt && (
                         <>
                             <div className="border border-white/15 bg-white/[0.02] p-4 sm:p-7">
-                                <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-2">
+                                <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-1.5">
                                     {t("eventDetail.paymentInstructions")}
                                 </p>
-                                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-5 sm:mb-6">
+                                <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white mb-4 sm:mb-6">
                                     {t("eventDetail.paymentGuideTitle")}
                                 </h1>
 
-                                <ol className="space-y-3.5">
+                                <ol className="space-y-2.5 sm:space-y-3.5">
                                     {guideSteps.map((step) => (
                                         <li
                                             key={step.num}
-                                            className="flex items-start gap-3.5 border border-white/10 bg-black/60 p-4"
+                                            className="flex items-start gap-3 border border-white/10 bg-black/60 p-3 sm:p-4"
                                         >
-                                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-white/30 bg-black font-mono text-xs font-bold text-white">
+                                            <span className="mt-0.5 flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center border border-white/30 bg-black font-mono text-xs font-bold text-white">
                                                 {step.num}
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="text-base font-bold text-white leading-snug">
+                                                <p className="text-sm sm:text-base font-bold text-white leading-snug">
                                                     {step.title}
                                                 </p>
-                                                <p className="mt-1 text-sm text-white/70 leading-relaxed">
+                                                <p className="mt-0.5 sm:mt-1 text-sm text-white/70 leading-snug sm:leading-relaxed">
                                                     {step.desc}
                                                 </p>
                                             </div>
